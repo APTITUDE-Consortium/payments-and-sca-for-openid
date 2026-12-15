@@ -370,10 +370,10 @@ The plaintext array of envelopes for this example:
 ```json
 [
   {
-    "type": "urn:paso:risk:global:amr:1",
+    "type": "urn:paso:risk:global:response_mode:1",
     "collected_at": "2026-07-24T10:15:30Z",
     "status": "ok",
-    "value": ["pin", "hwk", "bio_strong", "face"]
+    "value": "direct_post.jwt"
   },
   {
     "type": "urn:paso:risk:global:geolocation:1",
@@ -391,7 +391,7 @@ The Wallet serialises the array as JSON without whitespace, with the members in 
 ```json
 {
   "vp_token": { "sca_card": ["<Issuer-signed JWT>~<Disclosure>~…~<KB-JWT>"] },
-  "risk_signals": "W3sidHlwZSI6InVybjpwYXNvOnJpc2s6Z2xvYmFsOmFtcjoxIiwiY29sbGVjdGVkX2F0IjoiMjAyNi0wNy0yNFQxMDoxNTozMFoiLCJzdGF0dXMiOiJvayIsInZhbHVlIjpbInBpbiIsImh3ayIsImJpb19zdHJvbmciLCJmYWNlIl19LHsidHlwZSI6InVybjpwYXNvOnJpc2s6Z2xvYmFsOmdlb2xvY2F0aW9uOjEiLCJjb2xsZWN0ZWRfYXQiOiIyMDI2LTA3LTI0VDEwOjE1OjMwWiIsInN0YXR1cyI6Im9rIiwidmFsdWUiOnsibGF0Ijo1Mi41MiwibG9uIjoxMy40MDUsImFjY3VyYWN5IjoxMi41fX1d"
+  "risk_signals": "W3sidHlwZSI6InVybjpwYXNvOnJpc2s6Z2xvYmFsOnJlc3BvbnNlX21vZGU6MSIsImNvbGxlY3RlZF9hdCI6IjIwMjYtMDctMjRUMTA6MTU6MzBaIiwic3RhdHVzIjoib2siLCJ2YWx1ZSI6ImRpcmVjdF9wb3N0Lmp3dCJ9LHsidHlwZSI6InVybjpwYXNvOnJpc2s6Z2xvYmFsOmdlb2xvY2F0aW9uOjEiLCJjb2xsZWN0ZWRfYXQiOiIyMDI2LTA3LTI0VDEwOjE1OjMwWiIsInN0YXR1cyI6Im9rIiwidmFsdWUiOnsibGF0Ijo1Mi41MiwibG9uIjoxMy40MDUsImFjY3VyYWN5IjoxMi41fX1d"
 }
 ```
 
@@ -405,7 +405,7 @@ The Wallet serialises the array as JSON without whitespace, with the members in 
   "display_locale": "de",
   "transaction_data_hash": "OJcnQQByvV1iTYxiQQQx4dact-TNnSG-Ku_cs_6g55Q",
   "transaction_data_hash_alg": "sha-256",
-  "risk_signals_integrity": "sha256-hBp3BHT5v8Q4yiMOyT08a4DJsckmWZEB3rFe4uP+SNY="
+  "risk_signals_integrity": "sha256-qZDcmxtd7C9tCLvyYyHsU7j6B4olqRvFRtnNqerYx/E="
 }
 ```
 
@@ -455,13 +455,13 @@ A `transaction_data_types` entry that references the baseline profile of A.7 and
     "risk_signal_profiles": ["urn:paso:risk-profile:com.example:baseline:1"],
     "risk_signals": [
       { "type": "urn:paso:risk:global:geolocation:1", "max_age": 60 },
-      { "type": "urn:paso:risk:global:amr:1", "required": true }
+      { "type": "urn:paso:risk:global:device_basics:1", "required": true }
     ]
   }
 }
 ```
 
-The baseline profile declares geolocation with no `max_age`, so the first enumeration entry lowers it to 60 seconds. The second adds `amr`, which the baseline profile omits. An entry attempting the reverse of either — raising `max_age`, or setting `required` to `false` against a profile's `true` — would have no effect, per Section 4.1 step 3.
+The baseline profile declares geolocation with no `max_age`, so the first enumeration entry lowers it to 60 seconds. The second adds Device Basics, which the baseline profile omits. An entry attempting the reverse of either — raising `max_age`, or setting `required` to `false` against a profile's `true` — would have no effect, per Section 4.1 step 3.
 
 ### A.5 Encrypted Risk Signals Container (SD-JWT-VC)
 
@@ -541,10 +541,10 @@ A baseline profile `urn:paso:risk-profile:com.example:baseline:1` declares:
 
 An ecosystem profile `urn:paso:risk-profile:com.example:high-value:1` declares:
 
-| `type`                               | `required` | `max_age` |
-|--------------------------------------|------------|-----------|
-| `urn:paso:risk:global:geolocation:1` | `true`     | `120`     |
-| `urn:paso:risk:global:amr:1`         | `true`     | —         |
+| `type`                                 | `required` | `max_age` |
+|----------------------------------------|------------|-----------|
+| `urn:paso:risk:global:geolocation:1`   | `true`     | `120`     |
+| `urn:paso:risk:global:device_basics:1` | `true`     | —         |
 
 A transaction data type referencing both profiles, with the metadata enumeration of A.4 also applied, resolves to:
 
@@ -554,6 +554,6 @@ A transaction data type referencing both profiles, with the metadata enumeration
 | `urn:paso:risk:global:geolocation:1`   | `true`     | `60`      | both profiles; `max_age` lowered by the enumeration |
 | `urn:paso:risk:global:call_activity:1` | `true`     | —         | baseline profile                                    |
 | `urn:paso:risk:global:device_motion:1` | `true`     | —         | baseline profile                                    |
-| `urn:paso:risk:global:amr:1`           | `true`     | —         | ecosystem profile, and the enumeration              |
+| `urn:paso:risk:global:device_basics:1` | `true`     | —         | ecosystem profile, and the enumeration              |
 
 Neither profile sets `encrypted`, so the Authorizing Party verifies every resolved signal directly. Had either profile set `encrypted` to `true`, those checks would move to the holder of the issuer decryption key per Section 6.1.

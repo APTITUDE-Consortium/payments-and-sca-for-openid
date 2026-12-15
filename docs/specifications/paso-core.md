@@ -78,7 +78,9 @@ A Credential Rulebook **MAY** specify:
 - verification requirements for the Relying Party and Authorizing Party,
 - the embedded disclosure policy, if applicable.
 
-Strong Customer Authentication is established by holder binding: the credential key is held in the Wallet's secure cryptographic environment (possession) and released only after user authentication (knowledge or inherence). The Credential Rulebook of a PaSO Credential used for Strong Customer Authentication **SHALL** specify the holder binding and user authentication requirements by which its presentations meet [PSD2] Article 97.
+Strong Customer Authentication is established by holder binding: the credential key is held in the Wallet's secure cryptographic environment (possession) and released only after user authentication (knowledge or inherence). The Credential Rulebook of a PaSO Credential used for Strong Customer Authentication **SHALL** specify the holder binding and user authentication requirements by which its presentations meet [PSD2] Article 97. These requirements **SHALL** require user authentication for each use of the credential key: a key that remains usable for a period after an earlier user authentication, such as unlocking the device, does not meet them, because the user is then not authenticated for the transaction being signed.
+
+The Credential Rulebook **SHALL** also specify how the Attestation Provider verifies these requirements at issuance, for example through a key attestation ([OID4VCI] Appendix D) with the `key_storage` and `user_authentication` levels that the rulebook names. A key attestation expresses the attack resistance of the key storage and of the user authentication, not necessarily the release policy of the key; where it does not, the rulebook names what the Attestation Provider relies on for that policy, such as the certification of the Wallet. In the EUDI Wallet context, the key attestation is that of the Wallet Unit Attestation. The authentication methods are thereby a property of the credential key, verified once at issuance. The Wallet does not report them per transaction ([PaSO Risk Signal Registry] Section 1.2).
 
 Attestation Providers and Relying Parties **SHALL** follow the applicable Credential Rulebook.
 
@@ -161,7 +163,7 @@ The Wallet **SHALL** include the following claims in every PaSO Credential prese
 | `metadata_integrity`        | yes         | The [W3C.SRI] integrity value of the signed credential metadata JWT (per [PaSO Proof Metadata]) relied on during this presentation: the JWT that lists the transaction data type and, in dynamic rendering, is used to display the transaction data, or, where ad-hoc metadata was used, the JWT that authorised the Relying Party to supply it per [PaSO Proof Metadata] Section 5.4. |
 | `risk_signals_integrity`    | conditional | The [W3C.SRI] integrity value of the risk signals container that the Wallet sends as the `risk_signals` Authorization Response parameter, computed over the parameter value exactly as transmitted, per [PaSO Risk Signals] Section 5. **REQUIRED** when the signal set resolved for the matched transaction data type contains one or more required signals, per [PaSO Risk Signals] Section 4.1; absent otherwise. The risk signals themselves are not part of the holder binding proof, so the Authorizing Party can delete them after its risk assessment ([PaSO Risk Signals] Section 6.2). Signal types are defined by [PaSO Risk Signal Registry]. |
 
-The authentication methods used to release the transaction, and the `response_mode` of the Authorization Request, are not claims of this section. They are risk signal types defined by [PaSO Risk Signal Registry] and are carried in the risk signals container ([PaSO Risk Signals] Section 5) when the risk signal set in force requires them. Strong Customer Authentication is established by holder binding per Section 4.2. The authentication-methods signal is a Wallet observation like any other risk signal: its presence does not establish Strong Customer Authentication, and its absence does not negate it.
+The `response_mode` of the Authorization Request is not a claim of this section. It is a risk signal type defined by [PaSO Risk Signal Registry] and is carried in the risk signals container ([PaSO Risk Signals] Section 5) when the risk signal set in force requires it. Strong Customer Authentication is established by holder binding per Section 4.2. The authentication methods by which the user released the credential key are verified at issuance per Section 4.2 and are neither a claim of this section nor a risk signal.
 
 The holder binding proof does not bind the Authorization Request as a whole. The Relying Party, the session and the transaction data are bound by the standard claims of the format-specific proof structure (`aud` and `nonce`, or the SessionTranscript) and by `transaction_data_hash`. The proof can therefore be verified without the request and without the presentations of other credentials ([PaSO Proof Verify] Section 2).
 
@@ -356,7 +358,7 @@ An [OID4VP] presentation request with PaSO transaction data. The `transaction_da
 
 ### A.2 KB-JWT Payload (SD-JWT-VC)
 
-This example assumes a risk signal profile requiring the `response_mode` and authentication-methods signals is in force; absent such a profile, the `risk_signals_integrity` claim and the `risk_signals` response parameter would both be absent.
+This example assumes a risk signal profile requiring the `response_mode` signal is in force; absent such a profile, the `risk_signals_integrity` claim and the `risk_signals` response parameter would both be absent.
 
 ```json
 {
@@ -369,7 +371,7 @@ This example assumes a risk signal profile requiring the `response_mode` and aut
   "transaction_data_hash": "OJcnQQByvV1iTYxiQQQx4dact-TNnSG-Ku_cs_6g55Q",
   "transaction_data_hash_alg": "sha-256",
   "metadata_integrity": "sha256-K3L5x7nMqYdP2fR8vQwJ1bHgT9sUcA4eZpXo6yD0mEk=",
-  "risk_signals_integrity": "sha256-sPbLRQD9oJm6FKhiqemPry6b8xl6u1hL77P7EzQBfsI="
+  "risk_signals_integrity": "sha256-I4AeOVrA9kkSF6/PA4SaWIu3CPY1eB+CF0d7CIDSapE="
 }
 ```
 
@@ -378,11 +380,11 @@ This example assumes a risk signal profile requiring the `response_mode` and aut
 ```json
 {
   "vp_token": { "sca_card": ["<Issuer-signed JWT>~<Disclosure>~…~<KB-JWT>"] },
-  "risk_signals": "W3sidHlwZSI6InVybjpwYXNvOnJpc2s6Z2xvYmFsOnJlc3BvbnNlX21vZGU6MSIsImNvbGxlY3RlZF9hdCI6IjIwMjYtMDctMjRUMTA6MTU6MzBaIiwic3RhdHVzIjoib2siLCJ2YWx1ZSI6ImRpcmVjdF9wb3N0Lmp3dCJ9LHsidHlwZSI6InVybjpwYXNvOnJpc2s6Z2xvYmFsOmFtcjoxIiwiY29sbGVjdGVkX2F0IjoiMjAyNi0wNy0yNFQxMDoxNTozMFoiLCJzdGF0dXMiOiJvayIsInZhbHVlIjpbInBpbiIsImh3ayIsImJpb19zdHJvbmciLCJmYWNlIl19XQ"
+  "risk_signals": "W3sidHlwZSI6InVybjpwYXNvOnJpc2s6Z2xvYmFsOnJlc3BvbnNlX21vZGU6MSIsImNvbGxlY3RlZF9hdCI6IjIwMjYtMDctMjRUMTA6MTU6MzBaIiwic3RhdHVzIjoib2siLCJ2YWx1ZSI6ImRpcmVjdF9wb3N0Lmp3dCJ9XQ"
 }
 ```
 
-The `risk_signals` value is the base64url encoding of the `response_mode` and `amr` envelopes, serialised as JSON without whitespace, per [PaSO Risk Signals] Annex A.2. `risk_signals_integrity` is its [W3C.SRI] integrity value.
+The `risk_signals` value is the base64url encoding of an array containing the `response_mode` envelope, serialised as JSON without whitespace, per [PaSO Risk Signals] Annex A.2. `risk_signals_integrity` is its [W3C.SRI] integrity value.
 
 ### A.3 mdoc DeviceSigned Namespace
 
@@ -395,7 +397,7 @@ CBOR diagnostic notation:
   "transaction_data_hash" : h'3897274100F2BD5D624D8C624104310431E75C76EF...',
   "transaction_data_hash_alg" : "sha-256",
   "metadata_integrity" : "sha256-K3L5x7nMqYdP2fR8vQwJ1bHgT9sUcA4eZpXo6yD0mEk=",
-  "risk_signals_integrity" : "sha256-x2zKEDun5ldiJyMXeevj346Ou2xqsBRAPolaM3dACLo="
+  "risk_signals_integrity" : "sha256-3VAWelU0hmbCUSkrNQS2Xd95yapXGfAoBqmzxQo6Lh0="
 }
 ```
 
@@ -404,11 +406,11 @@ CBOR diagnostic notation:
 ```json
 {
   "vp_token": { "sca_card": ["<base64url DeviceResponse>"] },
-  "risk_signals": "gqRkdHlwZXgkdXJuOnBhc286cmlzazpnbG9iYWw6cmVzcG9uc2VfbW9kZToxbGNvbGxlY3RlZF9hdHQyMDI2LTA3LTI0VDEwOjE1OjMwWmZzdGF0dXNib2tldmFsdWVvZGlyZWN0X3Bvc3Quand0pGR0eXBleBp1cm46cGFzbzpyaXNrOmdsb2JhbDphbXI6MWxjb2xsZWN0ZWRfYXR0MjAyNi0wNy0yNFQxMDoxNTozMFpmc3RhdHVzYm9rZXZhbHVlhGNwaW5jaHdramJpb19zdHJvbmdkZmFjZQ"
+  "risk_signals": "gaRkdHlwZXgkdXJuOnBhc286cmlzazpnbG9iYWw6cmVzcG9uc2VfbW9kZToxbGNvbGxlY3RlZF9hdHQyMDI2LTA3LTI0VDEwOjE1OjMwWmZzdGF0dXNib2tldmFsdWVvZGlyZWN0X3Bvc3Quand0"
 }
 ```
 
-The `risk_signals` value is the base64url encoding of the `response_mode` and `amr` envelopes, encoded as a CBOR array of maps, per [PaSO Risk Signals] Annex A.3. `risk_signals_integrity` is its [W3C.SRI] integrity value.
+The `risk_signals` value is the base64url encoding of an array containing the `response_mode` envelope, encoded as a CBOR array of maps, per [PaSO Risk Signals] Annex A.3. `risk_signals_integrity` is its [W3C.SRI] integrity value.
 
 ### A.4 Consent Screen
 

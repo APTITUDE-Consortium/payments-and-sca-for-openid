@@ -16,6 +16,8 @@ Signal types are referenced by risk signal profiles, which bundle them with a re
 
 This document defines signal types in the `global` domain. It does not define the signal envelope, how collection is triggered, how signals are transported or encrypted, or how the Authorizing Party verifies them — all of which are defined by [PaSO Risk Signals]. Organisations **MAY** publish signal types in their own domain following the identifier structure of [PaSO Risk Signals] Section 2.1.
 
+The authentication methods by which the user released the credential key are not a signal type. They are a property of the key, fixed by the Credential Rulebook and verified by the Attestation Provider at issuance ([PaSO Core] Section 4.2), and a per-transaction report by the Wallet adds no evidence to that verification. Signal types **SHOULD NOT** be defined for them in any domain.
+
 ### 1.3 Requirements Notation
 
 The key words "**MUST**", "**MUST NOT**", "**REQUIRED**", "**SHALL**", "**SHALL NOT**", "**SHOULD**", "**SHOULD NOT**", "**RECOMMENDED**", "**MAY**", and "**OPTIONAL**" in this document are to be interpreted as described in [RFC2119] and [RFC8174] when, and only when, they are written in all capital letters.
@@ -28,7 +30,7 @@ Signal types divide into three kinds, which differ in how `status` and `collecte
 
 - **Measured signals** (Sections 2.1 to 2.4) report a sensor or platform observation. Measurement can fail or be refused, so `status` **MAY** be `unavailable` or `denied`, and `collected_at` is the time of measurement.
 - **Device-fact signals** (Sections 2.5 and 2.6) report a property of the device platform or of the Wallet application. No permission is involved, so `status` **SHALL NOT** be `denied`. A Wallet that implements the type **SHALL** report `status` `ok`, except that it **MAY** report `unavailable` where the platform does not expose the values. `collected_at` is the time of reading.
-- **Transaction-fact signals** (Sections 2.7 and 2.8) report something the Wallet already knows from processing the transaction. No sensor and no permission is involved, so a Wallet that implements the type **SHALL** report `status` `ok`.
+- **Transaction-fact signals** (Section 2.7) report something the Wallet already knows from processing the transaction. No sensor and no permission is involved, so a Wallet that implements the type **SHALL** report `status` `ok`.
 
 ### 2.1 Geolocation
 
@@ -133,25 +135,6 @@ A Wallet that implements this signal type **SHALL** report `status` `ok` and **S
 
 The value is attested by the Wallet. The Authorizing Party does not receive the Authorization Request ([PaSO Proof Verify] Section 2) and relies on this signal for the `response_mode`.
 
-### 2.8 Authentication Methods
-
-Type: `urn:paso:risk:global:amr:1`
-
-A transaction-fact signal. The `value` is a JSON array of strings reporting the authentication methods by which the user released the transaction.
-
-Values from the IANA "Authentication Method Reference Values" registry [RFC8176] **SHALL** be used where applicable. Common values include `pin`, `pwd`, `hwk`, `swk`, and `otp`.
-
-This document defines two additional values for biometric strength:
-
-| Value        | Criteria                                                                                                                                 |
-|--------------|------------------------------------------------------------------------------------------------------------------------------------------|
-| `bio_strong` | Biometric matching in hardware-isolated environment (e.g., TEE, Secure Element); FAR ≤ 1:50,000; presentation attack detection required. |
-| `bio_weak`   | Biometric matching with FAR ≤ 1:10,000; does not meet `bio_strong` criteria.                                                             |
-
-When a biometric factor is used, the Wallet **SHALL** include exactly one of `bio_strong` or `bio_weak`. The Wallet **SHOULD** additionally include the modality value (`fpt`, `face`, `iris`) when the platform identifies it.
-
-A Wallet that implements this signal type **SHALL** report `status` `ok` and **SHALL** set `collected_at` to the time at which the user completed authentication.
-
 ## 3 References
 
 | Reference                      | Description                                                                                                                                                                        |
@@ -168,5 +151,4 @@ A Wallet that implements this signal type **SHALL** report `status` `ok` and **S
 | [Android Screenshot Detection] | [Android Developers — Screenshot detection (Android 14)](https://developer.android.com/about/versions/14/features/screenshot-detection)                                            |
 | [RFC2119]                      | [RFC 2119 — Key words for use in RFCs](https://www.rfc-editor.org/rfc/rfc2119.html)                                                                                                |
 | [RFC8174]                      | [RFC 8174 — Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words](https://www.rfc-editor.org/rfc/rfc8174.html)                                                                |
-| [RFC8176]                      | [RFC 8176 — Authentication Method Reference Values](https://www.rfc-editor.org/rfc/rfc8176.html)                                                                                   |
 | [ISO8601]                      | [ISO 8601 — Date and time format](https://www.iso.org/iso-8601-date-and-time-format.html)                                                                                          |

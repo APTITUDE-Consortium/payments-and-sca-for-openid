@@ -27,7 +27,7 @@ Each entry below defines a signal type URN and the structure of its `value`. The
 Signal types divide into three kinds, which differ in how `status` and `collected_at` behave:
 
 - **Measured signals** (Sections 2.1 to 2.4) report a sensor or platform observation. Measurement can fail or be refused, so `status` **MAY** be `unavailable` or `denied`, and `collected_at` is the time of measurement.
-- **Device-fact signals** (Sections 2.5 and 2.6) report a property of the device platform. No permission is involved, so `status` **SHALL NOT** be `denied`. A Wallet that implements the type **SHALL** report `status` `ok`, except that it **MAY** report `unavailable` where the platform does not expose the values. `collected_at` is the time of reading.
+- **Device-fact signals** (Sections 2.5 and 2.6) report a property of the device platform or of the Wallet application. No permission is involved, so `status` **SHALL NOT** be `denied`. A Wallet that implements the type **SHALL** report `status` `ok`, except that it **MAY** report `unavailable` where the platform does not expose the values. `collected_at` is the time of reading.
 - **Transaction-fact signals** (Sections 2.7 and 2.8) report something the Wallet already knows from processing the transaction. No sensor and no permission is involved, so a Wallet that implements the type **SHALL** report `status` `ok`.
 
 ### 2.1 Geolocation
@@ -96,14 +96,17 @@ Type: `urn:paso:risk:global:device_basics:1`
 
 A device-fact signal. The `value` is an object with the following members:
 
-| Member         | Required | Description                                                                                        |
-|----------------|----------|----------------------------------------------------------------------------------------------------|
-| `manufacturer` | yes      | Device manufacturer as reported by the platform (e.g., `Apple`, `samsung`, `Google`).              |
-| `model`        | yes      | Platform model identifier as reported by the platform (e.g., `iPhone17,1`, `SM-G920F`, `Pixel 9`). |
-| `os_name`      | yes      | Operating system name (e.g., `iOS`, `Android`).                                                    |
-| `os_version`   | yes      | Operating system version string as reported by the platform (e.g., `21.0`, `17`).                  |
+| Member           | Required | Description                                                                                                              |
+|------------------|----------|--------------------------------------------------------------------------------------------------------------------------|
+| `manufacturer`   | yes      | Device manufacturer as reported by the platform (e.g., `Apple`, `samsung`, `Google`).                                    |
+| `model`          | yes      | Platform model identifier as reported by the platform (e.g., `iPhone17,1`, `SM-G920F`, `Pixel 9`).                       |
+| `os_name`        | yes      | Operating system name (e.g., `iOS`, `Android`).                                                                          |
+| `os_version`     | yes      | Operating system version string as reported by the platform (e.g., `21.0`, `17`).                                        |
+| `wallet_version` | yes      | Version of the Wallet application that produces the presentation, as the Wallet application declares it (e.g., `4.1.2`). |
 
-The Wallet **SHALL** report each value as provided by the platform and **SHALL NOT** map it to a marketing or product name (e.g., "iPhone 17 Pro"). Platforms do not expose marketing names uniformly, and such a mapping would require a curated lookup table inside the Wallet, making the value an interpretation rather than an observation. Resolving platform identifiers to product names is the Authorizing Party's concern.
+The Wallet **SHALL** report `manufacturer`, `model`, `os_name` and `os_version` as provided by the platform and **SHALL NOT** map them to a marketing or product name (e.g., "iPhone 17 Pro"). Platforms do not expose marketing names uniformly, and such a mapping would require a curated lookup table inside the Wallet, making the value an interpretation rather than an observation. Resolving platform identifiers to product names is the Authorizing Party's concern.
+
+Together, these members narrow down the user's device and Wallet installation, and `wallet_version` lets the issuer detect a change of version, such as a downgrade, for the same App Vendor ID (Section 2.6). An ecosystem that includes this signal type for a transaction data type used in a third-party flow ([PaSO Core] Section 3) **SHOULD** require encryption of the risk signals per [PaSO Risk Signals] Section 7, so that a Relying Party forwarding the proof package cannot use the values to track the user.
 
 ### 2.6 App Vendor ID
 

@@ -242,7 +242,7 @@ sequenceDiagram
     wallet ->> wallet: Produce holder binding proof (transaction_data hash, risk signals integrity, jti)
     wallet -->> rp: OpenID4VP response (vp_token, risk_signals)
     deactivate wallet
-    Note over rp,ap: Proof package signed by the relying party (PaSO presentation + matched transaction_data + client_id, nonce), risk_signals beside it, optionally encrypted
+    Note over rp,ap: Proof package signed by the relying party (PaSO presentation + matched transaction_data + client_id, nonce), risk_signals beside it, encrypted to the authorizing party
     rp ->> ap: Forward proof package
     ap ->> ap: Verify proof package (relying party signature, re-hash, integrity, risk signals, replay check, payload vs rulebook)
     ap -->> rp: Transaction result

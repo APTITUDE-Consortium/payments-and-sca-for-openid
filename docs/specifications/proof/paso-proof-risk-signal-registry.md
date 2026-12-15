@@ -112,7 +112,7 @@ A device-fact signal. The `value` is an object with the following members:
 
 The Wallet **SHALL** report `manufacturer`, `model`, `os_name` and `os_version` as provided by the platform and **SHALL NOT** map them to a marketing or product name (e.g., "iPhone 17 Pro"). Platforms do not expose marketing names uniformly, and such a mapping would require a curated lookup table inside the Wallet, making the value an interpretation rather than an observation. Resolving platform identifiers to product names is the Authorizing Party's concern.
 
-Together, these members narrow down the user's device and Wallet installation, and `wallet_version` lets the issuer detect a change of version, such as a downgrade, for the same App Vendor ID (Section 2.6). An ecosystem that includes this signal type for a transaction data type used in a third-party flow ([PaSO Core] Section 3) **SHOULD** require encryption of the risk signals per [PaSO Risk Signals] Section 7, so that a Relying Party forwarding the proof package cannot use the values to track the user.
+Together, these members narrow down the user's device and Wallet installation, and `wallet_version` lets the issuer detect a change of version, such as a downgrade, for the same App Vendor ID (Section 2.6). Risk signals are always encrypted to the Authorizing Party ([PaSO Risk Signals] Section 7), so a Relying Party forwarding the proof package cannot use the values to track the user.
 
 ### 2.6 App Vendor ID
 
@@ -127,7 +127,7 @@ A device-fact signal. The `value` is an object with the following members:
 
 The value identifies the Wallet vendor's app set on this device, not the vendor globally. The identifier is resettable: the platform issues a new value when the user deletes all of the vendor's apps (iOS), on factory reset, or after prolonged non-use (Android). The Authorizing Party **SHALL NOT** treat it as a permanent device identifier. On iOS the platform may transiently fail to provide the identifier after a device restart before first unlock; the Wallet **MAY** report `status` `unavailable` in that case, per the device-fact rule in Section 2.
 
-The identifier is a stable pseudonym that enables correlation of transactions originating from the same device and Wallet vendor. An ecosystem that includes this signal type for a transaction data type used in a third-party flow ([PaSO Core] Section 3) **SHOULD** require encryption of the risk signals per [PaSO Risk Signals] Section 7, so that a Relying Party forwarding the proof package cannot use the value as a tracking identifier.
+The identifier is a stable pseudonym that enables correlation of transactions originating from the same device and Wallet vendor. Risk signals are always encrypted to the Authorizing Party ([PaSO Risk Signals] Section 7), so a Relying Party forwarding the proof package cannot use the value as a tracking identifier.
 
 ### 2.7 Response Mode
 

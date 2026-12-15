@@ -28,15 +28,15 @@ The display order **SHALL** be the order in which the claims appear in the `clai
 
 Each label **SHALL** be rendered as plain text. Each value **SHALL** be formatted according to its `value_type` as defined in Section 3.
 
-The Wallet **SHALL** ensure that all claims with a `display` array, and all populated UI elements — including the `security_hint` where present — have been displayed to the user before enabling the confirmation action.
+The Wallet **SHALL** ensure that all claims with a `display` array, and all populated UI elements — including the `security_hint` where present — have been displayed to the user before enabling the confirmation action. The Wallet **SHALL** make the denial action available at all times, including before all content has been displayed.
 
 Relying Parties and Attestation Providers **MUST NOT** use labels, payload values, or hints to obfuscate information relevant to the user's consent.
 
 The Wallet **SHALL** populate the UI elements defined in [PaSO Proof Metadata] Section 3.2 with the localised labels from the credential metadata. When a `security_hint` is present, the Wallet **SHALL** display it exactly as provided.
 
-All labels are subject to the length limits and character constraints defined in [PaSO Proof Metadata] Section 3.3. The Wallet **SHALL** verify these constraints for every label it renders. If any label violates a constraint, the `transaction_data` entry is not compatible and the Wallet **SHALL** exclude it. The Wallet **MUST NOT** truncate, elide, or otherwise shorten a label; it **MAY** wrap a label across multiple lines provided the text remains visible in full. The Wallet **SHALL** likewise exclude a `transaction_data` entry whose formatted claim values contain the directional formatting characters prohibited by [PaSO Proof Metadata] Section 3.3.
+All labels are subject to the length limits and character constraints defined in [PaSO Proof Metadata] Section 3.3. The Wallet **SHALL** verify these constraints for every label it renders. If any label violates a constraint, the `transaction_data` entry is not compatible and the Wallet **SHALL** exclude it. The Wallet **MUST NOT** truncate, elide, or otherwise shorten a label; it **MAY** wrap a label across multiple lines provided the text remains visible in full. The Wallet **SHALL** likewise exclude a `transaction_data` entry whose displayed claim values contain characters prohibited by [PaSO Proof Metadata] Section 3.3 or exceed the maximum lengths of Section 3.1. The Wallet **MUST NOT** truncate, elide, or otherwise shorten a displayed claim value; it **MAY** wrap a value across multiple lines provided the text remains visible in full.
 
-The Wallet **SHALL** be capable of displaying any label that conforms to the maximum lengths of [PaSO Proof Metadata] Section 3.3 in full, in every display configuration the Wallet supports — including platform accessibility text scaling. For action labels this **MAY** include wrapping the label across multiple lines, enlarging the control, or reducing the font size within the limits of legibility; the Wallet **MUST NOT** rely on platform default controls that truncate or ellipsize overflowing text. If, despite this, a conforming label cannot be displayed in full in the active display configuration, the Wallet **SHALL NOT** proceed with a partially displayed label: the `transaction_data` entry **SHALL** be treated as not compatible, and if no compatible entry remains, the Wallet **SHALL** cease processing and inform the user of the reason.
+The Wallet **SHALL** be capable of displaying any label that conforms to the maximum lengths of [PaSO Proof Metadata] Section 3.3, and any displayed claim value that conforms to the maximum lengths of Section 3.1, in full, in every display configuration the Wallet supports — including platform accessibility text scaling. For action labels this **MAY** include wrapping the label across multiple lines, enlarging the control, or reducing the font size within the limits of legibility; the Wallet **MUST NOT** rely on platform default controls that truncate or ellipsize overflowing text. If, despite this, a conforming label or value cannot be displayed in full in the active display configuration, the Wallet **SHALL NOT** proceed with a partially displayed label or value: the `transaction_data` entry **SHALL** be treated as not compatible, and if no compatible entry remains, the Wallet **SHALL** cease processing and inform the user of the reason.
 
 When claims contain `null` (array wildcard) in their `path`, the Wallet **SHALL** render them using the following recursive rule. For a given set of claims at a given nesting level:
 
@@ -143,6 +143,22 @@ The Wallet **SHOULD NOT** make the URL navigable directly from the consent scree
 </tbody>
 </table>
 
+### 3.1 Value Lengths
+
+The following maximum lengths apply to displayed claim values (Section 2), in dynamic and in static rendering:
+
+| `value_type`          | Maximum length                                                          |
+|-----------------------|-------------------------------------------------------------------------|
+| none (plain text)     | 140 grapheme clusters                                                   |
+| `url`                 | 200 grapheme clusters                                                   |
+| `iso_currency_amount` | 18 digits in the decimal number, integer and fractional digits together |
+
+Lengths are counted on the string in the `payload`, as received and before formatting, in extended grapheme clusters as defined in [UAX29]. A value **MUST NOT** contain more code points than four times its maximum length in grapheme clusters: 560 for plain text and 800 for `url`. Each instance of a claim after array wildcard expansion is counted separately. The other value types are bounded by their format; a `label_only` claim displays no value, and `image` values are bounded by their encoded size and dimensions.
+
+A Transaction Data Type Rulebook **MAY** define a lower maximum length for a claim and **MUST NOT** define a higher one. Neither the credential metadata nor ad-hoc metadata can change a maximum length.
+
+A `transaction_data` entry with a displayed claim value that exceeds its maximum length is not compatible, and the Wallet **SHALL** exclude it. Relying Parties **SHOULD** keep values substantially shorter than the maxima: the limits are an upper bound for interoperability, not a target.
+
 ## 4 Locale Selection
 
 This section applies to dynamic rendering. Language selection in static rendering is defined in Section 5.4.
@@ -186,7 +202,7 @@ Static rendering does not change how the credential metadata is obtained or whic
 
 In static rendering, the Wallet **SHALL** display the content that the Static Presentation section of the rulebook requires, in the manner it requires. It **SHALL** title the consent screen, label the displayed claims, and label the affirmative and denial actions with the strings that the Static Presentation section defines for the language selected per Section 5.4, exactly as defined. If the Static Presentation section defines a security hint, the Wallet **SHALL** display it exactly as defined, in that language; otherwise, the Wallet displays no security hint. The Wallet uses its own layout within the display obligations of the rulebook.
 
-The following requirements of Section 2 apply to static rendering unchanged: all content required for display **SHALL** have been displayed before the confirmation action is enabled; the Wallet **MUST NOT** truncate, elide, or otherwise shorten any label or displayed claim value; displayed claim values **SHALL** be formatted according to their `value_type` per Section 3; a `transaction_data` entry whose formatted claim values contain prohibited directional formatting characters **SHALL** be excluded; and the limit on displayed claim values applies.
+The following requirements of Section 2 apply to static rendering unchanged: all content required for display **SHALL** have been displayed before the confirmation action is enabled; the denial action **SHALL** be available at all times; the Wallet **MUST NOT** truncate, elide, or otherwise shorten any label or displayed claim value, and **SHALL** be capable of displaying any conforming label or value in full; displayed claim values **SHALL** be formatted according to their `value_type` per Section 3; a `transaction_data` entry whose displayed claim values contain prohibited characters or exceed the maximum lengths of Section 3.1 **SHALL** be excluded; and the limit on the number of displayed claim values applies.
 
 ### 5.4 Language and `display_locale`
 
@@ -208,7 +224,7 @@ Everything the Wallet renders during consent originates outside the Wallet: labe
 
 ### 6.2 Why Truncation Is Prohibited
 
-Section 2 forbids truncating, eliding, or shortening labels. Attacker-influenced text truncates to attacker-chosen prefixes: a label crafted so that platform ellipsis cuts it after "Confirm payment of €1.00" hides the continuation. Divergent, implementation-defined truncation behaviour across Wallets would make such attacks reliable. Exclusion of the entire entry is therefore the only permitted failure mode for oversized content.
+Section 2 forbids truncating, eliding, or shortening labels and displayed claim values. Attacker-influenced text truncates to attacker-chosen prefixes: a label or payee name crafted so that platform ellipsis cuts it after "Confirm payment of €1.00" hides the continuation. Divergent, implementation-defined truncation behaviour across Wallets would make such attacks reliable. Exclusion of the entire entry is therefore the only permitted failure mode for oversized content. The maximum lengths of Section 3.1 and [PaSO Proof Metadata] Section 3.3 let every Wallet show such text in full. The code-point cap and the prohibition of line-breaking characters keep a value from occupying more space than its length suggests.
 
 ### 6.3 Linkability of Remote Resources
 
@@ -220,7 +236,7 @@ The character constraints prohibit directional embedding and override characters
 
 ### 6.5 Why the Number of Displayed Claim Values Is Limited
 
-A user can realistically review only a small number of values before confirming a transaction; a consent screen that lists more invites approval without review. Section 2 therefore fixes the limit at 10 displayed claim values for every Wallet rather than leaving it Wallet-defined: a single limit makes behaviour identical across Wallets, so a transaction cannot be presentable in one Wallet and rejected by another, and every Wallet can design its consent screen for a known maximum. A `transaction_data` entry over the limit is excluded rather than shortened, for the reasons given in Section 6.2.
+A user can realistically review only a small number of values before confirming a transaction; a consent screen that lists more invites approval without review. Section 2 therefore fixes the limit at 10 displayed claim values for every Wallet rather than leaving it Wallet-defined: a single limit makes behaviour identical across Wallets, so a transaction cannot be presentable in one Wallet and rejected by another, and every Wallet can design its consent screen for a known maximum. A `transaction_data` entry over the limit is excluded rather than shortened, for the reasons given in Section 6.2. Because Section 3.1 also bounds each value, the limit bounds the consent screen as a whole.
 
 ## 7 References
 
@@ -234,6 +250,7 @@ A user can realistically review only a small number of values before confirming 
 | [RFC4647]                      | [RFC 4647 — Matching of Language Tags](https://www.rfc-editor.org/rfc/rfc4647.html)                                        |
 | [RFC5646]                      | [RFC 5646 — Tags for Identifying Languages](https://www.rfc-editor.org/rfc/rfc5646.html)                                   |
 | [RFC2397]                      | [RFC 2397 — The "data" URL scheme](https://www.rfc-editor.org/rfc/rfc2397.html)                                            |
+| [UAX29]                        | [Unicode Standard Annex #29 — Unicode Text Segmentation](https://www.unicode.org/reports/tr29/)                            |
 | [W3C.SRI]                      | [Subresource Integrity](https://www.w3.org/TR/SRI/)                                                                        |
 | [ISO8601]                      | [ISO 8601 — Date and time format](https://www.iso.org/iso-8601-date-and-time-format.html)                                  |
 | [ISO4217]                      | [ISO 4217 — Currency codes](https://www.iso.org/iso-4217-currency-codes.html)                                              |

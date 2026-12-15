@@ -315,7 +315,7 @@ _**Note**: This annex is **informative**._
 
 ### A.1 Risk Signals Array
 
-A `risk_signals` array for a transaction whose effective signal set required `response_mode`, geolocation, and call activity, and listed device motion as optional:
+The plaintext array of envelopes inside a risk signals container, for a transaction whose effective signal set required `response_mode`, geolocation, and call activity, and listed device motion as optional:
 
 ```json
 [
@@ -361,9 +361,41 @@ A `risk_signals` array for a transaction whose effective signal set required `re
 ]
 ```
 
-### A.2 KB-JWT Payload (SD-JWT-VC)
+The container is the encoded form of such an array (A.2, A.3).
 
-The `risk_signals` claim as a top-level KB-JWT claim, shown alongside selected SCA response claims:
+### A.2 Risk Signals Container and KB-JWT Payload (SD-JWT-VC)
+
+The plaintext array of envelopes for this example:
+
+```json
+[
+  {
+    "type": "urn:paso:risk:global:amr:1",
+    "collected_at": "2026-07-24T10:15:30Z",
+    "status": "ok",
+    "value": ["pin", "hwk", "bio_strong", "face"]
+  },
+  {
+    "type": "urn:paso:risk:global:geolocation:1",
+    "collected_at": "2026-07-24T10:15:30Z",
+    "status": "ok",
+    "value": { "lat": 52.52, "lon": 13.405, "accuracy": 12.5 }
+  }
+]
+```
+
+The Wallet serialises the array as JSON without whitespace, with the members in the order shown, and encodes the result with base64url without padding. The result is the risk signals container (Section 5.1).
+
+**Authorization Response** (the decrypted `direct_post.jwt` payload), with the container as the `risk_signals` parameter next to `vp_token`:
+
+```json
+{
+  "vp_token": { "sca_card": ["<Issuer-signed JWT>~<Disclosure>~…~<KB-JWT>"] },
+  "risk_signals": "W3sidHlwZSI6InVybjpwYXNvOnJpc2s6Z2xvYmFsOmFtcjoxIiwiY29sbGVjdGVkX2F0IjoiMjAyNi0wNy0yNFQxMDoxNTozMFoiLCJzdGF0dXMiOiJvayIsInZhbHVlIjpbInBpbiIsImh3ayIsImJpb19zdHJvbmciLCJmYWNlIl19LHsidHlwZSI6InVybjpwYXNvOnJpc2s6Z2xvYmFsOmdlb2xvY2F0aW9uOjEiLCJjb2xsZWN0ZWRfYXQiOiIyMDI2LTA3LTI0VDEwOjE1OjMwWiIsInN0YXR1cyI6Im9rIiwidmFsdWUiOnsibGF0Ijo1Mi41MiwibG9uIjoxMy40MDUsImFjY3VyYWN5IjoxMi41fX1d"
+}
+```
+
+**KB-JWT payload**, shown with selected SCA response claims:
 
 ```json
 {
@@ -373,37 +405,43 @@ The `risk_signals` claim as a top-level KB-JWT claim, shown alongside selected S
   "display_locale": "de",
   "transaction_data_hash": "OJcnQQByvV1iTYxiQQQx4dact-TNnSG-Ku_cs_6g55Q",
   "transaction_data_hash_alg": "sha-256",
-  "risk_signals": [
-    {
-      "type": "urn:paso:risk:global:amr:1",
-      "collected_at": "2026-07-24T10:15:30Z",
-      "status": "ok",
-      "value": ["pin", "hwk", "bio_strong", "face"]
-    },
-    {
-      "type": "urn:paso:risk:global:geolocation:1",
-      "collected_at": "2026-07-24T10:15:30Z",
-      "status": "ok",
-      "value": { "lat": 52.5200, "lon": 13.4050, "accuracy": 12.5 }
-    }
-  ]
+  "risk_signals_integrity": "sha256-hBp3BHT5v8Q4yiMOyT08a4DJsckmWZEB3rFe4uP+SNY="
 }
 ```
 
-### A.3 mdoc DeviceSigned Namespace
+The `risk_signals_integrity` value is the [W3C.SRI] integrity value of the `risk_signals` string above, computed over that string exactly as transmitted. The array itself is not part of the KB-JWT.
 
-CBOR diagnostic notation for the `risk_signals` element under `urn:paso:sca:1`:
+### A.3 Risk Signals Container and DeviceSigned Namespace (mdoc)
+
+The plaintext array of envelopes for this example, in CBOR diagnostic notation:
+
+```cbor-diag
+[
+  {
+    "type" : "urn:paso:risk:global:geolocation:1",
+    "collected_at" : "2026-07-24T10:15:30Z",
+    "status" : "ok",
+    "value" : { "lat" : 52.52, "lon" : 13.405, "accuracy" : 12.5 }
+  }
+]
+```
+
+The Wallet encodes the array as CBOR, with definite lengths and the map members in the order shown, and encodes the result with base64url without padding (Section 5.2). Numbers are float64 in this example.
+
+**Authorization Response**, with the container as the `risk_signals` parameter next to `vp_token`:
+
+```json
+{
+  "vp_token": { "sca_card": ["<base64url DeviceResponse>"] },
+  "risk_signals": "gaRkdHlwZXgidXJuOnBhc286cmlzazpnbG9iYWw6Z2VvbG9jYXRpb246MWxjb2xsZWN0ZWRfYXR0MjAyNi0wNy0yNFQxMDoxNTozMFpmc3RhdHVzYm9rZXZhbHVlo2NsYXT7QEpCj1wo9cNjbG9u-0Aqz1wo9cKPaGFjY3VyYWN5-0ApAAAAAAAA"
+}
+```
+
+**DeviceSigned namespace**, in CBOR diagnostic notation, showing only the `risk_signals_integrity` element:
 
 ```cbor-diag
 "urn:paso:sca:1" : {
-  "risk_signals" : [
-    {
-      "type" : "urn:paso:risk:global:geolocation:1",
-      "collected_at" : "2026-07-24T10:15:30Z",
-      "status" : "ok",
-      "value" : { "lat" : 52.5200, "lon" : 13.4050, "accuracy" : 12.5 }
-    }
-  ]
+  "risk_signals_integrity" : "sha256-m8xwQYkqEtRT2NK+gX2flaHW0jnNti3NB9nKE5izfSA="
 }
 ```
 
@@ -425,9 +463,20 @@ A `transaction_data_types` entry that references the baseline profile of A.7 and
 
 The baseline profile declares geolocation with no `max_age`, so the first enumeration entry lowers it to 60 seconds. The second adds `amr`, which the baseline profile omits. An entry attempting the reverse of either — raising `max_age`, or setting `required` to `false` against a profile's `true` — would have no effect, per Section 4.1 step 3.
 
-### A.5 Encrypted `risk_signals` Claim (SD-JWT-VC)
+### A.5 Encrypted Risk Signals Container (SD-JWT-VC)
 
-When encryption is required, the KB-JWT `risk_signals` claim value is a JWE compact string instead of the array shown in A.2:
+When encryption is required, the risk signals container is a JWE compact serialization instead of the encoded array of A.2.
+
+**Authorization Response:**
+
+```json
+{
+  "vp_token": { "sca_card": ["<Issuer-signed JWT>~<Disclosure>~…~<KB-JWT>"] },
+  "risk_signals": "eyJhbGciOiJFQ0RILUVTIiwiZW5jIjoiQTI1NkdDTSIsImtpZCI6Imlzc3Vlci1lbmMtMSJ9..O94i8v...ciphertext...Q.tag"
+}
+```
+
+**KB-JWT payload:**
 
 ```json
 {
@@ -437,7 +486,7 @@ When encryption is required, the KB-JWT `risk_signals` claim value is a JWE comp
   "display_locale": "de",
   "transaction_data_hash": "OJcnQQByvV1iTYxiQQQx4dact-TNnSG-Ku_cs_6g55Q",
   "transaction_data_hash_alg": "sha-256",
-  "risk_signals": "eyJhbGciOiJFQ0RILUVTIiwiZW5jIjoiQTI1NkdDTSIsImtpZCI6Imlzc3Vlci1lbmMtMSJ9..O94i8v...ciphertext...Q.tag"
+  "risk_signals_integrity": "sha256-JepMjMaDx2fXLtOUaTi2bk+QaurXMl3jBG5iCDUDOkA="
 }
 ```
 
@@ -446,6 +495,8 @@ The JWE protected header (decoded) is:
 ```json
 { "alg": "ECDH-ES", "enc": "A256GCM", "kid": "issuer-enc-1" }
 ```
+
+The integrity value is computed over the JWE compact string, so an Authorizing Party without the issuer decryption key can still check it (Section 6.1).
 
 ### A.6 Issuer Encryption Key and Trigger (Metadata)
 

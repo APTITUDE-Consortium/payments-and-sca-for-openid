@@ -12,7 +12,7 @@ The `payload` **SHALL** contain the claims exactly as specified below and no oth
 |-------------------------------|-------------|-----------------------|-----------|----------------------------------------------------------------------------------------------------------------------|
 | `["transaction_id"]`          | false       | _(text)_              | no        | Identifier of the service's transaction (e.g., a checkout session ID).                                               |
 | `["amount"]`                  | true        | `iso_currency_amount` | yes       | Amount and currency of the payment (e.g., `"49.99 EUR"`).                                                            |
-| `["payee", "name"]`           | true        | _(text)_              | yes       | Name of the Payee to whom the payment is being made.                                                                 |
+| `["payee", "name"]`           | true        | _(text)_              | yes       | Name of the Payee to whom the payment is being made. At most 70 grapheme clusters ([PaSO View] Section 3.1).         |
 | `["payee", "id"]`             | true        | _(text)_              | no        | The Payee's national tax identifier or business registry number. Payment networks must accept and verify both forms. |
 | `["payee", "logo"]`           | false       | `image`               | yes       | Logo of the Payee. **MAY** be omitted in static rendering (Section 3).                                               |
 | `["payee", "logo#integrity"]` | false       | _(text)_              | no        | [W3C.SRI] hash of the logo content. **MUST** be present if `payee.logo` is a resolvable URL.                         |
@@ -23,7 +23,7 @@ The `display` column states whether a claim is relevant to the User's consent. S
 
 In addition to the verification procedure defined in [PaSO Proof Verify], the Authorizing Party verifies the following for this transaction data type:
 
-1. The `payee.id` is verified against the relevant national tax authority or business registry. The `payee.name` must match the name associated with the `payee.id` in those records.
+1. The `payee.id` is verified against the relevant national tax authority or business registry. The `payee.name` must correspond to the name associated with the `payee.id` in those records; as in SEPA credit transfers, an abbreviated form of the registered name is acceptable. Whether the name corresponds is the Authorizing Party's decision, comparable to a close match in a Verification of Payee check.
 2. The `amount` conforms to the payment network's rules (e.g., valid currency, supported amount range).
 3. If a `transaction_id` is present, the Authorizing Party may use it for end-to-end correlation with the Relying Party's systems.
 

@@ -22,8 +22,9 @@ The Relying Party **SHALL** forward the following to the Authorizing Party:
 
 1. **The signed [OID4VP] Authorization Request** ([JAR] Request Object) as sent to the Wallet, in its compact-serialised JWT form.
 2. **The full `vp_token`** as received from the Wallet.
+3. **The `risk_signals` Authorization Response parameter** as received from the Wallet, when the response carried one ([PaSO Risk Signals] Section 5). Generic [OID4VP] clients ignore unrecognised response parameters ([OID4VP] Section 8.1), so the Relying Party **SHALL** capture this parameter explicitly.
 
-The Relying Party **SHALL NOT** modify either artefact. Section 4 proposes a standard endpoint for forwarding; a payment scheme or the applicable Transaction Data Type Rulebook **MAY** define alternative forwarding mechanisms.
+The Relying Party **SHALL NOT** modify any of these artefacts. Section 4 proposes a standard endpoint for forwarding; a payment scheme or the applicable Transaction Data Type Rulebook **MAY** define alternative forwarding mechanisms.
 
 ## 3 Verification Procedure
 
@@ -52,14 +53,17 @@ Upon receiving the proof package, the Authorizing Party **SHALL** perform the fo
 5. **Payload verification**: Verify that the `transaction_data` entry's `payload` conforms to the applicable Transaction Data Type Rulebook. The specific checks are defined by the rulebook. Where the type has no rulebook because it is used only with ad-hoc metadata ([PaSO Core] Section 5.1), verify instead that the `payload` conforms to the `metadata` object of the entry, per [PaSO Core] Section 7.5 condition 3.
 
 6. **Risk-signals verification** per [PaSO Risk Signals] Section 6:
+   - **Container integrity**: if the holder binding proof carries `risk_signals_integrity`, verify that the proof package contains a `risk_signals` value whose [W3C.SRI] integrity value, computed over the value exactly as received, equals `risk_signals_integrity`. Reject if the value is missing or does not match, and reject a `risk_signals` value received without the claim. The checks below apply to the array decoded from that value.
    - Resolve the effective signal set for the matched transaction data type per [PaSO Risk Signals] Section 4.1: the union of every referenced risk signal profile, then tightened by any metadata or rulebook enumeration. Signal types are defined by [PaSO Risk Signal Registry].
-   - Verify that every signal resolved as required is present in the `risk_signals` claim, with any `status`. The absence of a signal that did not resolve as required **SHALL NOT** be treated as a failure.
+   - Verify that every signal resolved as required is present in the decoded array, with any `status`. The absence of a signal that did not resolve as required **SHALL NOT** be treated as a failure.
    - Verify each envelope is well-formed and that its `collected_at` is no older than the `max_age` resolved for that signal, measured from the time the proof package was received and allowing for reasonable clock skew and forwarding delay. Where no `max_age` was resolved, the acceptable window is a matter of Transaction Data Type Rulebook or Authorizing Party policy.
    - When `urn:paso:risk:global:response_mode:1` is present, verify that its value matches the `response_mode` of the received Authorization Request.
    - Interpreting signal values to reach a risk decision is out of scope and left to Authorizing Party policy.
-   - When encryption is required for the transaction data type, verify that the `risk_signals` value is an encrypted structure and reject a plaintext value; the presence, well-formedness, freshness, and signal-specific checks above are performed by the holder of the issuer decryption key after decryption, as defined in [PaSO Risk Signals] Section 6.1.
+   - When encryption is required for the transaction data type, verify that the risk signals container is an encrypted structure and reject a plaintext container; the presence, well-formedness, freshness, and signal-specific checks above are performed by the holder of the issuer decryption key after decryption, as defined in [PaSO Risk Signals] Section 6.1.
 
 If any check fails, the Authorizing Party **SHALL** reject the transaction.
+
+**Retention of risk signals.** After step 6 and its risk assessment, the Authorizing Party **MAY** delete the `risk_signals` value from the proof package it retains, per [PaSO Risk Signals] Section 6.2. Steps 1 to 5 remain verifiable on the retained package, because the holder binding proof signs only `risk_signals_integrity`. When re-verifying such a retained package, step 6 is not repeated.
 
 ## 4 Transaction Ingestion Endpoint
 
@@ -79,12 +83,14 @@ The payload of the signed JWT **SHALL** be a JSON object with the following stru
 ```json
 {
   "signed_request": "<compact-serialised Authorization Request JWT>",
-  "vp_token": "<vp_token as received from the Wallet>"
+  "vp_token": "<vp_token as received from the Wallet>",
+  "risk_signals": "<risk_signals response parameter as received from the Wallet>"
 }
 ```
 
 - **`signed_request`**: **REQUIRED**. The signed [OID4VP] Authorization Request in compact JWT serialisation.
 - **`vp_token`**: **REQUIRED**. The `vp_token` as received from the Wallet.
+- **`risk_signals`**: **REQUIRED** when the Wallet's response carried a `risk_signals` parameter; otherwise absent. Its value is the parameter exactly as received.
 
 ### 4.2 Response
 

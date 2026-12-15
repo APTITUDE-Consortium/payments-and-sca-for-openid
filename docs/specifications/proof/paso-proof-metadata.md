@@ -516,7 +516,7 @@ A `transaction_data_types` entry that serves `en`, `de`, and default entries. Ev
 
 ### A.7 Signed Credential Metadata JWT Payload without Published Transaction Data Types
 
-A signed credential metadata JWT payload for an Attestation Provider that publishes no transaction data types (Section 3). Every PaSO transaction with this credential therefore requires ad-hoc metadata supplied by a Relying Party listed in `adhoc_metadata_clients` (Section 5). The JWT still carries the credential's `display`, the risk signal profiles that apply to ad-hoc types (`adhoc_risk_signal_profiles`, [PaSO Risk Signals] Section 4.1) and the issuer's `risk_signals_encryption_keys`.
+A signed credential metadata JWT payload for an Attestation Provider that publishes no transaction data types (Section 3). Every PaSO transaction with this credential therefore requires ad-hoc metadata supplied by a Relying Party listed in `adhoc_metadata_clients` (Section 5). The JWT still carries the credential's `display`, the risk signal profiles that apply to ad-hoc types (`adhoc_risk_signal_profiles`, [PaSO Risk Signals] Section 4.1) and the `risk_signals_encryption_keys` of its Authorizing Party ([PaSO Risk Signals] Section 7.3).
 
 ```json
 {
@@ -539,10 +539,10 @@ A signed credential metadata JWT payload for an Attestation Provider that publis
         {
           "kty": "EC",
           "crv": "P-256",
-          "x": "f83OJ3D2xF1Bg8vub9tLe1gHMzV76e8Tus9uPHvRVEU",
-          "y": "x_FEzRu9m36HLN_tue659LNpXW6pCyStikYjKIWI5a0",
+          "x": "weNJy2HscCSM6AEDTDg04biOvhFhyyWvOHQfeF_PxMQ",
+          "y": "e8lnCO-AlStT-NJVX-crhB7QRYhiix03illJOVAOyck",
           "use": "enc",
-          "kid": "issuer-enc-1",
+          "kid": "rs-enc-1",
           "alg": "ECDH-ES"
         }
       ]

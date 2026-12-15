@@ -142,7 +142,7 @@ All text displayed to the user **SHALL** be short and easily understandable.
 
 Conformance to a Transaction Data Type Rulebook is ensured by the parties that construct and verify transaction data:
 
-- The Attestation Provider **SHALL** ensure that the `transaction_data_types` entry it publishes for a transaction data type in the signed credential metadata ([PaSO Proof Metadata] Section 3) is consistent with the rulebook. This includes the claims and which of them are required, and any risk signal profiles and encryption that the rulebook requires ([PaSO Risk Signals]).
+- The Attestation Provider **SHALL** ensure that the `transaction_data_types` entry it publishes for a transaction data type in the signed credential metadata ([PaSO Proof Metadata] Section 3) is consistent with the rulebook. This includes the claims and which of them are required, and any risk signal profiles that the rulebook references ([PaSO Risk Signals]).
 - The Relying Party **SHALL** construct the `payload` of a `transaction_data` entry per the rulebook of its `type`. For a type used only with ad-hoc metadata (Section 5.1), it **SHALL** construct the `payload` per that metadata. Where it supplies ad-hoc metadata ([PaSO Proof Metadata] Section 5) for a type that has a rulebook, it **SHALL** ensure that the metadata is consistent with the rulebook, as the Attestation Provider must for the metadata it publishes.
 - The Authorizing Party **SHALL** verify that the `payload` conforms to the rulebook, per [PaSO Proof Verify] Section 3.
 
@@ -371,7 +371,7 @@ This example assumes a risk signal profile requiring the `response_mode` signal 
   "transaction_data_hash": "OJcnQQByvV1iTYxiQQQx4dact-TNnSG-Ku_cs_6g55Q",
   "transaction_data_hash_alg": "sha-256",
   "metadata_integrity": "sha256-K3L5x7nMqYdP2fR8vQwJ1bHgT9sUcA4eZpXo6yD0mEk=",
-  "risk_signals_integrity": "sha256-I4AeOVrA9kkSF6/PA4SaWIu3CPY1eB+CF0d7CIDSapE="
+  "risk_signals_integrity": "sha256-PihCz1wjcXo4PccM48BBLu6aODLmcFnKNmjfB9UmrjQ="
 }
 ```
 
@@ -380,11 +380,11 @@ This example assumes a risk signal profile requiring the `response_mode` signal 
 ```json
 {
   "vp_token": { "sca_card": ["<Issuer-signed JWT>~<Disclosure>~…~<KB-JWT>"] },
-  "risk_signals": "W3sidHlwZSI6InVybjpwYXNvOnJpc2s6Z2xvYmFsOnJlc3BvbnNlX21vZGU6MSIsImNvbGxlY3RlZF9hdCI6IjIwMjYtMDctMjRUMTA6MTU6MzBaIiwic3RhdHVzIjoib2siLCJ2YWx1ZSI6ImRpcmVjdF9wb3N0Lmp3dCJ9XQ"
+  "risk_signals": "eyJhbGciOiJFQ0RILUVTIiwiZW5jIjoiQTI1NkdDTSIsImtpZCI6InJzLWVuYy0xIiwiZXBrIjp7Imt0eSI6IkVDIiwiY3J2IjoiUC0yNTYiLCJ4IjoiZ0kwR0FJTEJkdTdUNTNha3JGbU15R2NzRjNuNWRPN01td05CSEtXNVNWMCIsInkiOiJTTFdfeFNmZnpsUFdySEVWSTMwREhNXzRlZ1Z3dDNOUXFlVUQ3bk1GcHBzIn19..48V1_ALb6US04U3b.gpPQoXowP91a8hd5WrIbijiVgw2zn22wZP2MOrHmFzVFbea29IFAk-u0OovdO7QHlvI3MYIT5doF44ObLLsjsjuWkbmbHrG1UK49TaQ2_EWDZZ4MJQo8sNTCtvgeug019rI0-XT3-mv3zaBVh7gSvHsP2xlrH1Bp2d-VUieRSQ.1Ao3Ank-lhV2efytek1Vow"
 }
 ```
 
-The `risk_signals` value is the base64url encoding of an array containing the `response_mode` envelope, serialised as JSON without whitespace, per [PaSO Risk Signals] Annex A.2. `risk_signals_integrity` is its [W3C.SRI] integrity value.
+The `risk_signals` value is a JWE that encrypts an array containing the `response_mode` envelope, serialised as JSON without whitespace, to the risk signals encryption key of [PaSO Risk Signals] Annex A.6, constructed as in its Annex A.2. `risk_signals_integrity` is the [W3C.SRI] integrity value of the JWE compact string.
 
 ### A.3 mdoc DeviceSigned Namespace
 
@@ -397,7 +397,7 @@ CBOR diagnostic notation:
   "transaction_data_hash" : h'3897274100F2BD5D624D8C624104310431E75C76EF...',
   "transaction_data_hash_alg" : "sha-256",
   "metadata_integrity" : "sha256-K3L5x7nMqYdP2fR8vQwJ1bHgT9sUcA4eZpXo6yD0mEk=",
-  "risk_signals_integrity" : "sha256-3VAWelU0hmbCUSkrNQS2Xd95yapXGfAoBqmzxQo6Lh0="
+  "risk_signals_integrity" : "sha256-OEx7Qz8lECiLrBHIXd5w8w9RPuHNdNj27W/P9kyaTEU="
 }
 ```
 
@@ -406,11 +406,11 @@ CBOR diagnostic notation:
 ```json
 {
   "vp_token": { "sca_card": ["<base64url DeviceResponse>"] },
-  "risk_signals": "gaRkdHlwZXgkdXJuOnBhc286cmlzazpnbG9iYWw6cmVzcG9uc2VfbW9kZToxbGNvbGxlY3RlZF9hdHQyMDI2LTA3LTI0VDEwOjE1OjMwWmZzdGF0dXNib2tldmFsdWVvZGlyZWN0X3Bvc3Quand0"
+  "risk_signals": "2GCEQ6EBA6EFTOPFdfwC2-lEtOFN21h_0WZpMwRH_AbnoANis4Y6JR38GHBx8rj8WdX4fnU-kTs3SdRPafH3Cm16NteCIPIRV4eyJDwdhsLX9TPxlhpTwQOU9Os2zNzfOEWXrnTuYA-2YfaDItsxfIWVMp2Xq059wV6zTJx3h_dEsuxtliVXl2PIIuuTz_hOuFhBl3SNCoGDRKEBOBiiIKQBAiABIVgggI0GAILBdu7T53akrFmMyGcsF3n5dO7MmwNBHKW5SV0iWCBItb_FJ9_OU9ascRUjfQMcz_h6BXC3c1Cp5QPucwWmmwRIcnMtZW5jLTFA"
 }
 ```
 
-The `risk_signals` value is the base64url encoding of an array containing the `response_mode` envelope, encoded as a CBOR array of maps, per [PaSO Risk Signals] Annex A.3. `risk_signals_integrity` is its [W3C.SRI] integrity value.
+The `risk_signals` value is the base64url encoding of a `COSE_Encrypt_Tagged` structure that encrypts an array containing the `response_mode` envelope, encoded as a CBOR array of maps, to the risk signals encryption key of [PaSO Risk Signals] Annex A.6, constructed as in its Annex A.3. `risk_signals_integrity` is the [W3C.SRI] integrity value of the base64url string.
 
 ### A.4 Consent Screen
 

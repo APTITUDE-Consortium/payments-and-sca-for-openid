@@ -98,11 +98,11 @@ Label lengths are counted in extended grapheme clusters as defined in [UAX29]. L
 | `denial_action_label`                | 40                                 |
 | `security_hint`                      | 160                                |
 
-Specifications and Transaction Data Type Rulebooks that define additional UI element identifiers **SHALL** define a maximum length for their values; if none is defined, a maximum of 100 grapheme clusters applies.
+Specifications and Transaction Data Type Rulebooks that define additional UI element identifiers **SHALL** define a maximum length for their values; if none is defined, a maximum of 100 grapheme clusters applies. A label **MUST NOT** contain more code points than four times its maximum length in grapheme clusters, so that a single grapheme cluster cannot carry an unbounded sequence of combining characters.
 
 The maximum lengths are chosen so that a conforming Wallet can always display a conforming label in full; the Wallet's corresponding display obligations — including the prohibition of truncation and the handling of labels that cannot be displayed in full — are defined in [PaSO View] Section 2. Attestation Providers **SHOULD** keep labels, in every locale, substantially shorter than the maxima: the limits are an upper bound for interoperability, not a target.
 
-Labels **MUST NOT** contain C0 or C1 control characters; this prohibits line breaks within labels — line wrapping is a rendering decision of the Wallet. Labels and `transaction_data` `payload` string values **MUST NOT** contain the Unicode directional embedding or override characters U+202A through U+202E. The directional isolate characters U+2066 through U+2068 **MAY** be used, provided each isolate is properly terminated by U+2069.
+Labels and displayed claim values ([PaSO View] Section 2) **MUST NOT** contain C0 or C1 control characters, U+2028 LINE SEPARATOR, or U+2029 PARAGRAPH SEPARATOR; this prohibits line breaks within them — line wrapping is a rendering decision of the Wallet. The maximum lengths of displayed claim values are defined in [PaSO View] Section 3.1. Labels and `transaction_data` `payload` string values **MUST NOT** contain the Unicode directional embedding or override characters U+202A through U+202E. The directional isolate characters U+2066 through U+2068 **MAY** be used, provided each isolate is properly terminated by U+2069.
 
 Labels are plain text. `display` entries and `ui_labels` entries carry no formatting parameter; claim value types — in particular `image`, `url`, and `label_only` — **MUST NOT** be applied to labels.
 

@@ -932,6 +932,34 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="2 Proof Package">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#21-contents" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.1 Contents
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#22-proof-package-jwt" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.2 Proof Package JWT
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1003,6 +1031,34 @@
       
     </span>
   </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#annex-a-examples" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Annex A: Examples
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Annex A: Examples">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#a1-proof-package-for-a-combined-presentation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A.1 Proof Package for a Combined Presentation
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -1115,6 +1171,34 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="2 Proof Package">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#21-contents" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.1 Contents
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#22-proof-package-jwt" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.2 Proof Package JWT
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1189,6 +1273,34 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#annex-a-examples" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Annex A: Examples
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Annex A: Examples">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#a1-proof-package-for-a-combined-presentation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A.1 Proof Package for a Combined Presentation
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1211,25 +1323,52 @@
 
 <h1 id="verify-module">Verify Module</h1>
 <h2 id="abstract">Abstract</h2>
-<p>This document defines how an Authorizing Party receives, verifies, and authorizes a PaSO transaction. It specifies the proof package structure forwarded by the Relying Party, the verification procedure, and a standard endpoint for ingesting transactions.</p>
+<p>This document defines how an Authorizing Party receives, verifies, and authorizes a PaSO transaction. It specifies the proof package that the Relying Party signs and forwards, the verification procedure, and a standard endpoint for ingesting transactions.</p>
 <h2 id="1-introduction">1 Introduction</h2>
 <h3 id="11-overview">1.1 Overview</h3>
 <p>After the Wallet produces a presentation response, the Relying Party forwards the proof package to the Authorizing Party. This module defines what the proof package contains, how the Authorizing Party verifies it, and a standard HTTP endpoint for receiving it.</p>
-<p>How the Relying Party obtains the Authorizing Party's public key and endpoint URI, and how the Authorizing Party establishes trust in the certificate of the party forwarding the proof package, are out of scope of this document.</p>
+<p>The proof package contains the PaSO presentation and only what is needed to verify it. A presentation request may combine the PaSO Credential with other credentials ([PaSO Core] Section 7.4.1). The Authorizing Party is not a Relying Party for those credentials. Their presentations, the DCQL query that names them, and the Authorization Request are therefore not part of the proof package, and the verification of the PaSO presentation does not depend on them.</p>
+<p>How the Authorizing Party establishes trust in the keys of Relying Parties and in the certificate of the party forwarding the proof package, and how the Relying Party obtains the Authorizing Party's public key and endpoint URI, are out of scope of this document.</p>
 <h3 id="12-requirements-notation">1.2 Requirements Notation</h3>
 <p>The key words "<strong>MUST</strong>", "<strong>MUST NOT</strong>", "<strong>REQUIRED</strong>", "<strong>SHALL</strong>", "<strong>SHALL NOT</strong>", "<strong>SHOULD</strong>", "<strong>SHOULD NOT</strong>", "<strong>RECOMMENDED</strong>", "<strong>MAY</strong>", and "<strong>OPTIONAL</strong>" in this document are to be interpreted as described in [RFC2119] and [RFC8174] when, and only when, they are written in all capital letters.</p>
 <h2 id="2-proof-package">2 Proof Package</h2>
+<h3 id="21-contents">2.1 Contents</h3>
 <p>The Relying Party <strong>SHALL</strong> forward the following to the Authorizing Party:</p>
 <ol>
-<li><strong>The signed [OID4VP] Authorization Request</strong> ([JAR] Request Object) as sent to the Wallet, in its compact-serialised JWT form.</li>
-<li><strong>The full <code>vp_token</code></strong> as received from the Wallet.</li>
+<li><strong>The proof package</strong>: a JWT signed by the Relying Party, per Section 2.2. It contains the PaSO presentation, the matched <code>transaction_data</code> entry, and the request parameters that the holder binding proof binds.</li>
+<li><strong>The <code>risk_signals</code> Authorization Response parameter</strong> as received from the Wallet, when the response carried one ([PaSO Risk Signals] Section 5). Generic [OID4VP] clients ignore unrecognised response parameters ([OID4VP] Section 8.1), so the Relying Party <strong>SHALL</strong> capture this parameter explicitly. It travels beside the proof package, not inside it. The holder binding proof binds it through <code>risk_signals_integrity</code>, so it needs no signature of the Relying Party, and the Authorizing Party can delete it after its risk assessment without breaking that signature (Section 3).</li>
 </ol>
-<p>The Relying Party <strong>SHALL NOT</strong> modify either artefact. Section 4 proposes a standard endpoint for forwarding; a payment scheme or the applicable Transaction Data Type Rulebook <strong>MAY</strong> define alternative forwarding mechanisms.</p>
+<p>The Relying Party <strong>SHALL NOT</strong> forward presentations of other credentials, other <code>transaction_data</code> entries, the DCQL query, or the Authorization Request to the Authorizing Party as part of the proof package or alongside it.</p>
+<p>Section 4 proposes a standard endpoint for forwarding; a payment scheme or the applicable Transaction Data Type Rulebook <strong>MAY</strong> define alternative forwarding mechanisms. Any mechanism <strong>SHALL</strong> carry the proof package and the <code>risk_signals</code> value unchanged.</p>
+<h3 id="22-proof-package-jwt">2.2 Proof Package JWT</h3>
+<p>The Relying Party <strong>SHALL</strong> sign the proof package as a [JWS] in compact serialisation, whatever mechanism forwards it. It <strong>SHALL</strong> sign with the key that the Client Identifier Prefix of its <code>client_id</code> binds to that <code>client_id</code> ([OID4VP] Section 5.9), the key with which it signs its Authorization Requests for that <code>client_id</code>. A party forwarding the proof package on the Relying Party's behalf <strong>MAY</strong> wrap it, for example in the envelope of Section 4.3, but <strong>SHALL NOT</strong> replace the Relying Party's signature.</p>
+<p>The JWS protected header <strong>SHALL</strong> include:</p>
+<ul>
+<li><code>alg</code>: the signature algorithm;</li>
+<li><code>typ</code>: the value <code>paso-proof-package+jwt</code>;</li>
+<li>the header parameters needed to obtain and validate the signing key for the Client Identifier Prefix of <code>client_id</code>, for example <code>x5c</code> for the <code>x509_san_dns</code> and <code>x509_hash</code> prefixes.</li>
+</ul>
+<p>The payload <strong>SHALL</strong> be a JSON object with the following members, and no others:</p>
+<ul>
+<li><strong><code>iat</code></strong>: <strong>REQUIRED</strong>. The time at which the Relying Party signed the proof package, per [JWT] Section 4.1.6.</li>
+<li><strong><code>client_id</code></strong>: <strong>REQUIRED</strong>. The <code>client_id</code> of the Authorization Request, including its Client Identifier Prefix.</li>
+<li><strong><code>nonce</code></strong>: <strong>REQUIRED</strong>. The <code>nonce</code> of the Authorization Request.</li>
+<li><strong><code>origin</code></strong>: <strong>REQUIRED</strong> when the request was made over the Digital Credentials API ([OID4VP] Appendix A); absent otherwise. The Origin of the request, without the <code>origin:</code> prefix.</li>
+<li><strong><code>vp_token</code></strong>: <strong>REQUIRED</strong>. A JSON object with exactly one member: the member of the <code>vp_token</code> received from the Wallet whose name is the credential query identifier of the PaSO presentation. Its value is an array that contains exactly the PaSO presentation, as received.</li>
+<li><strong><code>transaction_data</code></strong>: <strong>REQUIRED</strong>. The matched <code>transaction_data</code> entry, that is, the PaSO-targeted entry whose hash equals the <code>transaction_data_hash</code> of the PaSO presentation, as the base64url-encoded string exactly as it appears in the <code>transaction_data</code> request parameter.</li>
+<li><strong><code>jwk_thumbprint</code></strong>: <strong>REQUIRED</strong> when the PaSO presentation is in [mdoc] format and the Authorization Response was encrypted; absent otherwise. The base64url encoding (without padding) of the JWK SHA-256 Thumbprint ([RFC7638]) of the Relying Party's public key used to encrypt the response, as bound in the SessionTranscript ([OID4VP] Appendix B.2.6).</li>
+<li><strong><code>response_uri</code></strong>: <strong>REQUIRED</strong> when the PaSO presentation is in [mdoc] format and the request was not made over the Digital Credentials API; absent otherwise. The <code>response_uri</code> or <code>redirect_uri</code> request parameter, whichever the Wallet bound in <code>OpenID4VPHandoverInfo</code> ([OID4VP] Appendix B.2.6.1).</li>
+</ul>
+<p>The Relying Party <strong>SHALL</strong> take every value from the Authorization Request and Response without modification. Apart from <code>iat</code>, every member is verifiable through signatures of the Wallet or the Attestation Provider, or through a hash that they sign (Section 3). The verification therefore does not rely on the Relying Party: a modified member fails it.</p>
 <h2 id="3-verification-procedure">3 Verification Procedure</h2>
-<p>Upon receiving the proof package, the Authorizing Party <strong>SHALL</strong> perform the following checks. Step 1 applies once. Steps 2 to 6 apply to the PaSO presentation, that is, the presentation in the <code>vp_token</code> under a credential query identifier listed in the <code>credential_ids</code> of a PaSO-targeted <code>transaction_data</code> entry ([PaSO Core] Section 7.3). If the <code>vp_token</code> contains no such presentation, or more than one, the check fails ([PaSO Core] Section 7.4.1).</p>
+<p>Upon receiving the proof package, the Authorizing Party <strong>SHALL</strong> perform the following checks. The PaSO presentation is the single presentation in the <code>vp_token</code> member of the proof package. The matched <code>transaction_data</code> entry is the decoded <code>transaction_data</code> member of the proof package; in steps 4 to 6, "the <code>transaction_data</code> entry" refers to it, and "the matched transaction data type" to its <code>type</code>.</p>
 <ol>
+<li><strong>Proof package verification</strong>:</li>
+<li>Verify that the <code>typ</code> header parameter is <code>paso-proof-package+jwt</code> and that the payload contains the members required by Section 2.2 and no others. Reject a proof package that contains any other member, so that additional data cannot be forwarded, not even by mistake.</li>
+<li>Verify that the <code>vp_token</code> member has exactly one member, and that its value is an array with exactly one presentation.</li>
+<li>Verify the JWS signature. Verify that the signing key is bound to <code>client_id</code> according to its Client Identifier Prefix ([OID4VP] Section 5.9.3), and that the Authorizing Party trusts it. This establishes the identity of the Relying Party.</li>
 <li>
-<p><strong>Request verification</strong>: Verify the signed Authorization Request JWT signature. Verify the Relying Party's identity from the request.</p>
+<p>Verify that the <code>transaction_data</code> entry is PaSO-targeted ([PaSO Core] Section 7.3) and that its <code>credential_ids</code> contain the name of the member of <code>vp_token</code>.</p>
 </li>
 <li>
 <p><strong>Credential verification</strong>: Verify the PaSO Credential of the presentation:</p>
@@ -1240,21 +1379,24 @@
 <p>Verify the credential has not been revoked.</p>
 </li>
 <li>
-<p><strong>Holder binding proof verification</strong>: Verify the holder binding proof (KB-JWT for [SD-JWT-VC], DeviceAuthentication for [mdoc]).</p>
+<p><strong>Holder binding proof verification</strong>: Verify the holder binding proof against the members of the proof package:</p>
+</li>
+<li>For [SD-JWT-VC], verify the KB-JWT. Verify that its <code>aud</code> equals <code>client_id</code> or, when <code>origin</code> is present, the string <code>origin:</code> followed by <code>origin</code> ([OID4VP] Appendix A.4), and that its <code>nonce</code> equals <code>nonce</code>.</li>
+<li>
+<p>For [mdoc], verify that device authentication uses a device signature ([PaSO Core] Section 6.3), and reject a device MAC. Rebuild the SessionTranscript per [OID4VP] Appendix B.2.6: when <code>origin</code> is present, from <code>origin</code>, <code>nonce</code> and <code>jwk_thumbprint</code>; otherwise from <code>client_id</code>, <code>nonce</code>, <code>jwk_thumbprint</code> and <code>response_uri</code>. Where <code>jwk_thumbprint</code> is absent, the thumbprint element is null. Verify the device signature over the resulting DeviceAuthentication structure.</p>
 </li>
 <li>
 <p><strong>SCA response claims verification</strong> per [PaSO Core] Section 6.1:</p>
 </li>
-<li><code>transaction_data_hash</code>: identify the matched entry. It is the PaSO-targeted <code>transaction_data</code> entry whose <code>credential_ids</code> contain the credential query identifier under which the presentation appears in the <code>vp_token</code>, and whose hash, computed per [PaSO Core] Section 6.1, equals <code>transaction_data_hash</code>. If no entry matches, the check fails. The Authorizing Party <strong>SHALL NOT</strong> require the matched entry to be the first entry that targets that credential query ([PaSO Core] Section 7.4.2 step 2). The Relying Party signed every entry, and the Wallet's compatibility evaluation cannot be reproduced. In steps 4 to 6, "the <code>transaction_data</code> entry" refers to the matched entry, and "the matched transaction data type" to its <code>type</code>.</li>
+<li><code>transaction_data_hash</code>: verify that it equals the hash of the <code>transaction_data</code> member of the proof package, computed per [PaSO Core] Section 6.1. The other entries of the request are not forwarded, so the Authorizing Party does not check that the matched entry was the first compatible entry ([PaSO Core] Section 7.4.2 step 2); the Wallet's compatibility evaluation cannot be reproduced.</li>
 <li><code>transaction_data_hash_alg</code>: verify that it is <code>sha-256</code>, or the algorithm named by the applicable Transaction Data Type Rulebook.</li>
-<li><code>request_integrity</code>: recompute the [W3C.SRI] integrity value of the signed Authorization Request JWT and verify it matches.</li>
 <li><code>metadata_integrity</code>: verify it matches the [W3C.SRI] integrity value of the Attestation Provider's current signed credential metadata JWT for this credential.</li>
 <li>Static rendering: if the applicable Transaction Data Type Rulebook contains a Static Presentation section per [PaSO Core] Section 5.3, the entry was rendered statically. Verify that the <code>transaction_data</code> entry does not carry a <code>metadata</code> parameter, per [PaSO View] Section 5.1.</li>
 <li><code>display_locale</code>, if the entry was rendered dynamically: verify that it is either the string <code>default</code> or a [RFC5646] language tag. If it is <code>default</code>, verify that every claim <code>display</code> array and every <code>ui_labels</code> entry array of the matched transaction data type in the credential metadata contains a default entry (an entry without a <code>locale</code>). Otherwise, verify that every such array contains an entry whose <code>locale</code> equals <code>display_locale</code>, compared case-insensitively.</li>
 <li><code>display_locale</code>, if the entry was rendered statically: verify that it equals one of the language tags defined by the Static Presentation section of the rulebook, compared case-insensitively, per [PaSO View] Section 5.4. The credential metadata is not consulted for this check.</li>
-<li><code>jti</code>: verify uniqueness (the Authorizing Party <strong>SHOULD</strong> maintain a replay cache).</li>
+<li><code>jti</code>: verify uniqueness (the Authorizing Party <strong>SHOULD</strong> maintain a replay cache). The Authorizing Party cannot check that the <code>nonce</code> was fresh, so it <strong>SHOULD</strong> also reject a holder binding proof older than a maximum age set by the applicable Transaction Data Type Rulebook or by its policy. For [SD-JWT-VC], the age is measured from the <code>iat</code> of the KB-JWT. For [mdoc], whose device authentication carries no signing time, it is measured from the <code>iat</code> of the proof package.</li>
 <li>
-<p>Ad-hoc metadata: where this step refers to the credential metadata of the matched transaction data type and the <code>transaction_data</code> entry in the Authorization Request carries a <code>metadata</code> parameter, the Authorizing Party <strong>SHALL</strong> instead use that <code>metadata</code> object. Before doing so, it <strong>SHALL</strong> verify, per [PaSO Proof Metadata] Section 5.3, that the <code>client_id</code> of the Authorization Request is listed in <code>adhoc_metadata_clients</code> of the signed credential metadata JWT identified by <code>metadata_integrity</code>, that the entry's <code>type</code> is not listed in <code>transaction_data_types</code> of that JWT, and that the <code>metadata</code> object conforms to [PaSO Proof Metadata] Sections 3.1 to 3.3.</p>
+<p>Ad-hoc metadata: where this step refers to the credential metadata of the matched transaction data type and the <code>transaction_data</code> entry carries a <code>metadata</code> parameter, the Authorizing Party <strong>SHALL</strong> instead use that <code>metadata</code> object. Before doing so, it <strong>SHALL</strong> verify, per [PaSO Proof Metadata] Section 5.3, that the <code>client_id</code> of the proof package is listed in <code>adhoc_metadata_clients</code> of the signed credential metadata JWT identified by <code>metadata_integrity</code>, that the entry's <code>type</code> is not listed in <code>transaction_data_types</code> of that JWT, and that the <code>metadata</code> object conforms to [PaSO Proof Metadata] Sections 3.1 to 3.3.</p>
 </li>
 <li>
 <p><strong>Payload verification</strong>: Verify that the <code>transaction_data</code> entry's <code>payload</code> conforms to the applicable Transaction Data Type Rulebook. The specific checks are defined by the rulebook. Where the type has no rulebook because it is used only with ad-hoc metadata ([PaSO Core] Section 5.1), verify instead that the <code>payload</code> conforms to the <code>metadata</code> object of the entry, per [PaSO Core] Section 7.5 condition 3.</p>
@@ -1262,55 +1404,56 @@
 <li>
 <p><strong>Risk-signals verification</strong> per [PaSO Risk Signals] Section 6:</p>
 </li>
-<li>Resolve the effective signal set for the matched transaction data type per [PaSO Risk Signals] Section 4.1: the union of every referenced risk signal profile, then tightened by any metadata or rulebook enumeration. Signal types are defined by [PaSO Risk Signal Registry].</li>
-<li>Verify that every signal resolved as required is present in the <code>risk_signals</code> claim, with any <code>status</code>. The absence of a signal that did not resolve as required <strong>SHALL NOT</strong> be treated as a failure.</li>
+<li><strong>Container integrity</strong>: if the holder binding proof carries <code>risk_signals_integrity</code>, verify that a <code>risk_signals</code> value was received with the proof package and that its [W3C.SRI] integrity value, computed over the value exactly as received, equals <code>risk_signals_integrity</code>. Reject if the value is missing or does not match, and reject a <code>risk_signals</code> value received without the claim. The checks below apply to the array decrypted from that value.</li>
+<li>Verify that the risk signals container is an encrypted structure, rejecting a plaintext container, and decrypt it with the private risk signals encryption key that its key identifier names, per [PaSO Risk Signals] Section 6.1. Reject if no such key is held or decryption fails.</li>
+<li>Resolve the effective signal set for the matched transaction data type per [PaSO Risk Signals] Section 4.1: the union of every referenced risk signal profile. Signal types are defined by [PaSO Risk Signal Registry].</li>
+<li>Verify that every signal resolved as required is present in the decrypted array, with any <code>status</code>. The absence of a signal that did not resolve as required <strong>SHALL NOT</strong> be treated as a failure.</li>
 <li>Verify each envelope is well-formed and that its <code>collected_at</code> is no older than the <code>max_age</code> resolved for that signal, measured from the time the proof package was received and allowing for reasonable clock skew and forwarding delay. Where no <code>max_age</code> was resolved, the acceptable window is a matter of Transaction Data Type Rulebook or Authorizing Party policy.</li>
-<li>When <code>urn:paso:risk:global:response_mode:1</code> is present, verify that its value matches the <code>response_mode</code> of the received Authorization Request.</li>
-<li>Interpreting signal values to reach a risk decision is out of scope and left to Authorizing Party policy.</li>
-<li>When encryption is required for the transaction data type, verify that the <code>risk_signals</code> value is an encrypted structure and reject a plaintext value; the presence, well-formedness, freshness, and signal-specific checks above are performed by the holder of the issuer decryption key after decryption, as defined in [PaSO Risk Signals] Section 6.1.</li>
+<li>Interpreting signal values to reach a risk decision is out of scope and left to Authorizing Party policy. The value of the <code>urn:paso:risk:global:response_mode:1</code> signal is attested by the Wallet; the Authorization Request is not forwarded, and the signal is not compared with it.</li>
 </ol>
 <p>If any check fails, the Authorizing Party <strong>SHALL</strong> reject the transaction.</p>
+<p><strong>Retention of risk signals.</strong> After step 6 and its risk assessment, the Authorizing Party <strong>MAY</strong> delete the <code>risk_signals</code> value it retains with the proof package, per [PaSO Risk Signals] Section 6.2. Steps 1 to 5 remain verifiable on the retained proof package, because the holder binding proof signs only <code>risk_signals_integrity</code> and the Relying Party's signature does not cover the <code>risk_signals</code> value. When re-verifying such a retained proof package, step 6 is not repeated.</p>
 <h2 id="4-transaction-ingestion-endpoint">4 Transaction Ingestion Endpoint</h2>
 <p>This section proposes an HTTP endpoint that an Authorizing Party <strong>MAY</strong> expose for receiving proof packages. It is a proposal for interoperable forwarding, not the only mechanism. In the third-party flow, forwarding is typically governed by a payment scheme, and a payment scheme or the applicable Transaction Data Type Rulebook <strong>MAY</strong> define a different mechanism. Sections 2 and 3 apply whichever mechanism is used.</p>
-<p>In this section, the sender is the Relying Party or a party forwarding the proof package on its behalf.</p>
+<p>In this section, the sender is the Relying Party or a party forwarding the proof package on its behalf. The envelope of Section 4.3 authenticates the sender; the proof package itself authenticates the Relying Party (Section 2.2). When the sender is the Relying Party, it signs both.</p>
 <h3 id="41-request">4.1 Request</h3>
 <p>The sender <strong>SHALL</strong> send an HTTP <code>POST</code> request to the endpoint with:</p>
 <ul>
 <li><strong>Content-Type</strong>: <code>application/jose</code>.</li>
 <li><strong>Body</strong>: the envelope defined in Section 4.3, which is a signed JWT or a JWE containing it.</li>
 </ul>
-<p>The payload of the signed JWT <strong>SHALL</strong> be a JSON object with the following structure:</p>
+<p>The payload of the envelope's signed JWT <strong>SHALL</strong> be a JSON object with the following structure, and no other members:</p>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="p">{</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span><span class="nt">"signed_request"</span><span class="p">:</span><span class="w"> </span><span class="s2">"&lt;compact-serialised Authorization Request JWT&gt;"</span><span class="p">,</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">  </span><span class="nt">"vp_token"</span><span class="p">:</span><span class="w"> </span><span class="s2">"&lt;vp_token as received from the Wallet&gt;"</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span><span class="nt">"proof_package"</span><span class="p">:</span><span class="w"> </span><span class="s2">"&lt;proof package JWT signed by the Relying Party&gt;"</span><span class="p">,</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">  </span><span class="nt">"risk_signals"</span><span class="p">:</span><span class="w"> </span><span class="s2">"&lt;risk_signals response parameter as received from the Wallet&gt;"</span>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="p">}</span>
 </span></code></pre></div>
 <ul>
-<li><strong><code>signed_request</code></strong>: <strong>REQUIRED</strong>. The signed [OID4VP] Authorization Request in compact JWT serialisation.</li>
-<li><strong><code>vp_token</code></strong>: <strong>REQUIRED</strong>. The <code>vp_token</code> as received from the Wallet.</li>
+<li><strong><code>proof_package</code></strong>: <strong>REQUIRED</strong>. The proof package of Section 2.2 in compact JWS serialisation, as signed by the Relying Party.</li>
+<li><strong><code>risk_signals</code></strong>: <strong>REQUIRED</strong> when the Wallet's response carried a <code>risk_signals</code> parameter; otherwise absent. Its value is the parameter exactly as received.</li>
 </ul>
 <h3 id="42-response">4.2 Response</h3>
 <p>The endpoint <strong>SHALL</strong> respond with:</p>
 <ul>
 <li><code>200 OK</code> — the transaction was accepted.</li>
-<li><code>400 Bad Request</code> — the proof package is malformed or a verification check failed. The response body <strong>SHOULD</strong> be a JSON object with an <code>error</code> field describing the failure.</li>
-<li><code>401 Unauthorized</code> — the envelope signature could not be verified, its <code>typ</code> is not <code>paso-proof-package+jwt</code>, or the Authorizing Party does not trust the certificate chain in its <code>x5c</code> header parameter (Section 4.3).</li>
+<li><code>400 Bad Request</code> — the envelope payload or the proof package is malformed, or a verification check of Section 3 failed. The response body <strong>SHOULD</strong> be a JSON object with an <code>error</code> field describing the failure.</li>
+<li><code>401 Unauthorized</code> — the envelope signature could not be verified, its <code>typ</code> is not <code>paso-proof-envelope+jwt</code>, or the Authorizing Party does not trust the certificate chain in its <code>x5c</code> header parameter (Section 4.3).</li>
 <li><code>409 Conflict</code> — the <code>jti</code> has already been processed (replay).</li>
 </ul>
 <h3 id="43-envelope">4.3 Envelope</h3>
-<p>The sender <strong>SHALL</strong> sign the proof package and <strong>SHOULD</strong> encrypt it.</p>
+<p>The sender <strong>SHALL</strong> sign the envelope and <strong>SHOULD</strong> encrypt it.</p>
 <p><strong>Signing.</strong> The sender <strong>SHALL</strong> produce a [JWS] in compact serialisation whose payload is the JSON object defined in Section 4.1. The JWS protected header <strong>SHALL</strong> include:</p>
 <ul>
 <li><code>alg</code>: the signature algorithm;</li>
-<li><code>typ</code>: the value <code>paso-proof-package+jwt</code>;</li>
+<li><code>typ</code>: the value <code>paso-proof-envelope+jwt</code>;</li>
 <li><code>x5c</code>: the sender's certificate chain, whose leaf certificate contains the signing key.</li>
 </ul>
 <p><strong>Encryption.</strong> To encrypt, the sender <strong>SHALL</strong> nest the signed JWT in a [JWE] in compact serialisation, per [JWT] Section 5.2, encrypted to the Authorizing Party's public key so that only the Authorizing Party can decrypt it. The JWE protected header <strong>SHALL</strong> include <code>alg</code> (key management), <code>enc</code> (content encryption), <code>kid</code> (the Authorizing Party's key), and <code>cty</code> with the value <code>JWT</code>. When encryption is used, the sender and the Authorizing Party <strong>SHALL</strong> support <code>ECDH-ES</code> key agreement using the <code>P-256</code> curve with <code>A256GCM</code> content encryption, per [RFC7518], as a baseline. Other algorithms <strong>MAY</strong> be used when the Authorizing Party's key declares them.</p>
 <p><strong>Processing.</strong> On receipt, the Authorizing Party <strong>SHALL</strong>:</p>
 <ol>
 <li>If the body is a JWE (five compact segments), decrypt it and take the plaintext as the signed JWT. If decryption fails, respond <code>400</code>.</li>
-<li>Verify the signed JWT's signature with the key in the leaf certificate of <code>x5c</code>, verify that <code>typ</code> is <code>paso-proof-package+jwt</code>, and verify that it trusts the <code>x5c</code> certificate chain. If any of these fails, respond <code>401</code>.</li>
-<li>Perform the verification procedure of Section 3 on the proof package in the payload. If it fails, respond <code>400</code>, or <code>409</code> if the failure is a <code>jti</code> that has already been processed.</li>
+<li>Verify the signed JWT's signature with the key in the leaf certificate of <code>x5c</code>, verify that <code>typ</code> is <code>paso-proof-envelope+jwt</code>, and verify that it trusts the <code>x5c</code> certificate chain. If any of these fails, respond <code>401</code>.</li>
+<li>Verify that the payload contains <code>proof_package</code> and no members other than those of Section 4.1. Perform the verification procedure of Section 3 on the proof package and the <code>risk_signals</code> value. If it fails, respond <code>400</code>, or <code>409</code> if the failure is a <code>jti</code> that has already been processed.</li>
 </ol>
 <h2 id="5-references">5 References</h2>
 <table>
@@ -1346,10 +1489,6 @@
 <td><a href="https://openid.net/specs/openid-4-verifiable-presentations-1_0.html">OpenID for Verifiable Presentations 1.0</a></td>
 </tr>
 <tr>
-<td>[JAR]</td>
-<td><a href="https://www.rfc-editor.org/rfc/rfc9101.html">RFC 9101 — JWT-Secured Authorization Request</a></td>
-</tr>
-<tr>
 <td>[JWE]</td>
 <td><a href="https://www.rfc-editor.org/rfc/rfc7516.html">RFC 7516 — JSON Web Encryption</a></td>
 </tr>
@@ -1364,6 +1503,10 @@
 <tr>
 <td>[RFC7518]</td>
 <td><a href="https://www.rfc-editor.org/rfc/rfc7518.html">RFC 7518 — JSON Web Algorithms (JWA)</a></td>
+</tr>
+<tr>
+<td>[RFC7638]</td>
+<td><a href="https://www.rfc-editor.org/rfc/rfc7638.html">RFC 7638 — JSON Web Key (JWK) Thumbprint</a></td>
 </tr>
 <tr>
 <td>[SD-JWT-VC]</td>
@@ -1391,6 +1534,30 @@
 </tr>
 </tbody>
 </table>
+<h2 id="annex-a-examples">Annex A: Examples</h2>
+<p><em><strong>Note</strong>: This annex is <strong>informative</strong>.</em></p>
+<h3 id="a1-proof-package-for-a-combined-presentation">A.1 Proof Package for a Combined Presentation</h3>
+<p>The Relying Party of [PaSO Core] Annex A.5 requests a card or account PaSO Credential and, optionally, a PID. The user presents <code>sca_card</code> and the PID. The Authorization Response, sent with <code>direct_post.jwt</code>, is:</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="p">{</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span><span class="nt">"vp_token"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">    </span><span class="nt">"sca_card"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"&lt;Issuer-signed JWT&gt;~&lt;Disclosure&gt;~…~&lt;KB-JWT&gt;"</span><span class="p">],</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">    </span><span class="nt">"pid"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"&lt;Issuer-signed JWT&gt;~&lt;Disclosure&gt;~…~&lt;KB-JWT&gt;"</span><span class="p">]</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">  </span><span class="p">},</span>
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">  </span><span class="nt">"risk_signals"</span><span class="p">:</span><span class="w"> </span><span class="s2">"&lt;risk signals container&gt;"</span>
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="p">}</span>
+</span></code></pre></div>
+<p>The payload of the proof package JWT contains only the <code>sca_card</code> presentation and the first <code>transaction_data</code> entry of Annex A.5, the one that targets <code>sca_card</code>. The PID presentation, the second entry, and the DCQL query are not forwarded. <code>jwk_thumbprint</code> and <code>response_uri</code> are absent because the PaSO presentation is an SD-JWT VC, and <code>origin</code> is absent because the request was not made over the Digital Credentials API:</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="p">{</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="nt">"iat"</span><span class="p">:</span><span class="w"> </span><span class="mi">1741269094</span><span class="p">,</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">  </span><span class="nt">"client_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"x509_san_dns:shop.example.com"</span><span class="p">,</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">  </span><span class="nt">"nonce"</span><span class="p">:</span><span class="w"> </span><span class="s2">"bUtJdjJESWdmTWNjb011YQ"</span><span class="p">,</span>
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">  </span><span class="nt">"vp_token"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">    </span><span class="nt">"sca_card"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"&lt;Issuer-signed JWT&gt;~&lt;Disclosure&gt;~…~&lt;KB-JWT&gt;"</span><span class="p">]</span>
+</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">  </span><span class="p">},</span>
+</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="w">  </span><span class="nt">"transaction_data"</span><span class="p">:</span><span class="w"> </span><span class="s2">"&lt;base64url of the first transaction_data entry, as in the request&gt;"</span>
+</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="p">}</span>
+</span></code></pre></div>
+<p>The protected header is <code>{"alg": "ES256", "typ": "paso-proof-package+jwt", "x5c": ["&lt;certificate of shop.example.com&gt;", "…"]}</code>. The <code>risk_signals</code> container travels beside the proof package, for example as the <code>risk_signals</code> member of the endpoint payload (Section 4.1).</p>
 
 
 

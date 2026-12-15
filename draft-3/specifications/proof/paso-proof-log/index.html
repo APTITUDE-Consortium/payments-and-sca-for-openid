@@ -1164,7 +1164,7 @@
 <p><strong>The [OID4VP] Authorization Request</strong> as received by the Wallet.</p>
 </li>
 <li>
-<p><strong>The full <code>vp_token</code></strong> as delivered to the Relying Party. If the transaction was not completed, whatever was produced at the point of abandonment, or nothing if no token was generated.</p>
+<p><strong>The full <code>vp_token</code></strong> as delivered to the Relying Party, and the <code>risk_signals</code> response parameter ([PaSO Risk Signals] Section 5) if one was delivered. If the transaction was not completed, whatever was produced at the point of abandonment, or nothing if no token was generated.</p>
 </li>
 <li>
 <p><strong>Resolved resources</strong>: all external resources fetched during the transaction for transaction display, such as remote images. For each resource, the Wallet <strong>SHALL</strong> store:</p>
@@ -1178,11 +1178,14 @@
 <li>
 <p><strong>The date and time</strong> of the transaction.</p>
 </li>
+<li>
+<p><strong>The version</strong> of the Wallet application that produced the presentation. Where a risk signal profile requires Device Basics, this is the value reported in its <code>wallet_version</code> member ([PaSO Risk Signal Registry] Section 2.5).</p>
+</li>
 </ol>
 <h2 id="4-export">4 Export</h2>
 <p>The Wallet <strong>MAY</strong> support exporting the transaction log and credential artefacts.</p>
 <h2 id="5-replayability">5 Replayability</h2>
-<p>The Wallet <strong>SHOULD</strong> provide a mechanism to replay the full presentation request exactly as it happened at that time, with the credential choices set to the ones that were chosen at that time. Where the transaction data type was rendered with static rendering, because its rulebook contains a Static Presentation section ([PaSO View] Section 5), the replay <strong>SHALL</strong> reproduce the static presentation of the Wallet version identified by <code>wallet_instance_version</code>, in the language reported in <code>display_locale</code>.</p>
+<p>The Wallet <strong>SHOULD</strong> provide a mechanism to replay the full presentation request exactly as it happened at that time, with the credential choices set to the ones that were chosen at that time. Where the transaction data type was rendered with static rendering, because its rulebook contains a Static Presentation section ([PaSO View] Section 5), the replay <strong>SHALL</strong> reproduce the static presentation of the Wallet version recorded for the transaction (Section 3), in the language reported in <code>display_locale</code>.</p>
 <h2 id="6-references">6 References</h2>
 <table>
 <thead>
@@ -1199,6 +1202,14 @@
 <tr>
 <td>[PaSO Proof Metadata]</td>
 <td><a href="../paso-proof-metadata/">PaSO Proof: Metadata Module</a></td>
+</tr>
+<tr>
+<td>[PaSO Risk Signals]</td>
+<td><a href="../paso-proof-risk-signals/">PaSO Proof: Risk Signals Module</a></td>
+</tr>
+<tr>
+<td>[PaSO Risk Signal Registry]</td>
+<td><a href="../paso-proof-risk-signal-registry/">PaSO Proof: Risk Signal Registry</a></td>
 </tr>
 <tr>
 <td>[PaSO View]</td>

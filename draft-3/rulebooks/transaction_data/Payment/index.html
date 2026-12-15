@@ -1224,7 +1224,7 @@
 <td>true</td>
 <td><em>(text)</em></td>
 <td>yes</td>
-<td>Name of the Payee to whom the payment is being made.</td>
+<td>Name of the Payee to whom the payment is being made. At most 70 grapheme clusters ([PaSO View] Section 3.1).</td>
 </tr>
 <tr>
 <td><code>["payee", "id"]</code></td>
@@ -1253,7 +1253,7 @@
 <h2 id="2-authorizing-party-verification">2 Authorizing Party Verification</h2>
 <p>In addition to the verification procedure defined in [PaSO Proof Verify], the Authorizing Party verifies the following for this transaction data type:</p>
 <ol>
-<li>The <code>payee.id</code> is verified against the relevant national tax authority or business registry. The <code>payee.name</code> must match the name associated with the <code>payee.id</code> in those records.</li>
+<li>The <code>payee.id</code> is verified against the relevant national tax authority or business registry. The <code>payee.name</code> must correspond to the name associated with the <code>payee.id</code> in those records; as in SEPA credit transfers, an abbreviated form of the registered name is acceptable. Whether the name corresponds is the Authorizing Party's decision, comparable to a close match in a Verification of Payee check.</li>
 <li>The <code>amount</code> conforms to the payment network's rules (e.g., valid currency, supported amount range).</li>
 <li>If a <code>transaction_id</code> is present, the Authorizing Party may use it for end-to-end correlation with the Relying Party's systems.</li>
 </ol>

@@ -100,7 +100,7 @@ The semantic structure of a published type is immutable: once defined, it does n
 When a wallet presents a PaSO credential together with transaction data, it produces a **holder binding proof** that cryptographically ties the user's consent to that specific presentation. Beyond the standard presentation proof, PaSO requires a defined set of claims, including:
 
 - a fresh unique identifier for the presentation (which, in an SCA context, serves as the authentication code);
-- risk signals — Wallet observations such as location, call activity or the authentication methods used — when a risk signal profile requires them;
+- an integrity value over the risk signals — Wallet observations such as location, call activity or the authentication methods used — when a risk signal profile requires them; the signals themselves travel next to the presentation, so they can be deleted after the risk assessment;
 - a hash of the exact transaction data the user consented to;
 - an integrity value over the signed request the wallet received;
 - an integrity value over the signed credential metadata relied on — the metadata used to display the transaction or, where a Relying Party supplied ad-hoc metadata, the metadata that authorised it to do so;

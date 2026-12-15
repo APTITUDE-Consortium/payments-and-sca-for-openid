@@ -8,7 +8,7 @@ This document is the normative catalogue of risk signal types in the `global` do
 
 ### 1.1 Overview
 
-[PaSO Risk Signals] defines the mechanism by which a Wallet collects device, environment, and transaction observations and carries them to the Authorizing Party in the holder binding proof. This document defines the vocabulary those mechanisms operate on. Separating the two allows a signal type to be added, or a new domain's catalogue to be published, without amending the framework.
+[PaSO Risk Signals] defines the mechanism by which a Wallet collects device, environment, and transaction observations and carries them to the Authorizing Party next to the presentation, bound to the holder binding proof by an integrity value. This document defines the vocabulary those mechanisms operate on. Separating the two allows a signal type to be added, or a new domain's catalogue to be published, without amending the framework.
 
 Signal types are referenced by risk signal profiles, which bundle them with a requirement flag and an optional freshness bound. A profile **SHALL** reference only signal types whose definition is published.
 

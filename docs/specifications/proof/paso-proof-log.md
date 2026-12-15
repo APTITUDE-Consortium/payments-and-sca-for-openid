@@ -42,13 +42,15 @@ For each [OID4VP] presentation session involving PaSO transaction data, whether 
 
 4. **The date and time** of the transaction.
 
+5. **The version** of the Wallet application that produced the presentation. Where a risk signal profile requires Device Basics, this is the value reported in its `wallet_version` member ([PaSO Risk Signal Registry] Section 2.5).
+
 ## 4 Export
 
 The Wallet **MAY** support exporting the transaction log and credential artefacts.
 
 ## 5 Replayability
 
-The Wallet **SHOULD** provide a mechanism to replay the full presentation request exactly as it happened at that time, with the credential choices set to the ones that were chosen at that time. Where the transaction data type was rendered with static rendering, because its rulebook contains a Static Presentation section ([PaSO View] Section 5), the replay **SHALL** reproduce the static presentation of the Wallet version identified by `wallet_instance_version`, in the language reported in `display_locale`.
+The Wallet **SHOULD** provide a mechanism to replay the full presentation request exactly as it happened at that time, with the credential choices set to the ones that were chosen at that time. Where the transaction data type was rendered with static rendering, because its rulebook contains a Static Presentation section ([PaSO View] Section 5), the replay **SHALL** reproduce the static presentation of the Wallet version recorded for the transaction (Section 3), in the language reported in `display_locale`.
 
 ## 6 References
 
@@ -57,6 +59,7 @@ The Wallet **SHOULD** provide a mechanism to replay the full presentation reques
 | [PaSO Core]                      | [PaSO Core](../paso-core.md)                                                                                               |
 | [PaSO Proof Metadata]            | [PaSO Proof: Metadata Module](paso-proof-metadata.md)                                                                      |
 | [PaSO Risk Signals]              | [PaSO Proof: Risk Signals Module](paso-proof-risk-signals.md)                                                              |
+| [PaSO Risk Signal Registry]      | [PaSO Proof: Risk Signal Registry](paso-proof-risk-signal-registry.md)                                                     |
 | [PaSO View]                      | [PaSO View](../paso-view.md)                                                                                               |
 | [OID4VP]                         | [OpenID for Verifiable Presentations 1.0](https://openid.net/specs/openid-4-verifiable-presentations-1_0.html)             |
 | [RFC2119]                        | [RFC 2119 — Key words for use in RFCs](https://www.rfc-editor.org/rfc/rfc2119.html)                                        |

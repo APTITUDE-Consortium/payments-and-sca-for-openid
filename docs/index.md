@@ -104,7 +104,7 @@ When a wallet presents a PaSO credential together with transaction data, it prod
 - a hash of the exact transaction data the user consented to;
 - an integrity value over the signed request the wallet received;
 - an integrity value over the signed credential metadata relied on — the metadata used to display the transaction or, where a Relying Party supplied ad-hoc metadata, the metadata that authorised it to do so;
-- the locale that was actually shown to the user, and the wallet's version.
+- the locale that was actually shown to the user.
 
 These claims are carried in the format-appropriate structure — a Key Binding JWT for SD-JWT-VC credentials, or device-signed data elements for mdoc credentials.
 

@@ -77,6 +77,7 @@ The Wallet stores the `risk_signals` parameter as delivered, alongside the `vp_t
 4. **`paso-proof-log.md`:** §3 item 2 also stores the `risk_signals` parameter.
 5. **`docs/rulebooks/risk_profiles/Default.md`:** l.50 wording ("the `risk_signals` value" refers to the container).
 6. **`docs/index.md`:** l.115 (the proof package includes the risk signals container when present); the sequence diagrams at l.216/244/246 show `vp_token, risk_signals`; l.310 notes that risk signals can be deleted while the proof stays verifiable.
+7. **`docs/changelog.md`** (found while planning): draft-3 entries per role (Wallet, Relying Party, Authorizing Party; nothing changes for Attestation Providers) and per document (Introduction, Core, Verify, Risk Signals, Log, Default risk profile).
 
 ## Calls made (correct if wrong)
 
@@ -85,4 +86,5 @@ The Wallet stores the `risk_signals` parameter as delivered, alongside the `vp_t
 - **The container format follows the presentation format** (JSON/JOSE for SD-JWT VC, CBOR/COSE for mdoc), so the existing §5.2 and §7.5 encodings carry over.
 - **A container without the claim, or a claim without the container, means reject.**
 - **The Wallet log keeps the container.** It is the user's own record on their own device, and replay and dispute support need it.
-- **To verify while planning:** that Digital Credentials API platforms pass an extra response parameter through unchanged. If they don't, this design needs a fallback for `dc_api` response modes.
+- **Digital Credentials API: checked during planning, no fallback needed.** [OID4VP] §8.1 says "Additional response parameters MAY be defined and used … The Client MUST ignore any unrecognized parameters". Appendix A.4 represents all response parameters as an object in the DC API `data` property, or inside `response` for `dc_api.jwt`. Because generic clients ignore unknown parameters, Verify §2 tells the Relying Party explicitly to capture and forward `risk_signals`.
+- **Re-verification after deletion (found while planning):** when the Authorizing Party later re-verifies a retained proof package whose container it deleted, the risk-signals checks are not repeated, and the missing container is not a failure. The retained `risk_signals_integrity` value records which container was evaluated.

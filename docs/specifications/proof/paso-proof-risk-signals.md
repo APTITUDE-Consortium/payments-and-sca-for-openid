@@ -46,7 +46,7 @@ Every risk signal is a JSON object with the following members:
 |----------------|-------------|--------------------------------------------------------------------------------------------------------------------------------------|
 | `type`         | yes         | The signal type URN (Section 2.1).                                                                                                    |
 | `collected_at` | yes         | An [ISO8601] UTC timestamp indicating when the Wallet measured the signal.                                                            |
-| `status`       | yes         | One of `ok`, `unavailable`, or `denied` (Section 2.3).                                                                                |
+| `status`       | yes         | One of `ok`, `unsupported`, `unavailable`, or `denied` (Section 2.3).                                                                 |
 | `value`        | conditional | The signal value. **REQUIRED** when `status` is `ok`; **MUST** be absent otherwise. Its structure is defined per signal type.        |
 
 Overall binding of the signals to the transaction is provided by the `risk_signals_integrity` claim of the holder binding proof (Section 5); `collected_at` exists so the Authorizing Party can additionally assess per-signal freshness (Section 4.3, Section 6).
@@ -56,16 +56,19 @@ Overall binding of the signals to the transaction is provided by the `risk_signa
 The `status` member reports whether the Wallet could measure the signal:
 
 - `ok`: the signal was measured; `value` is present.
-- `unavailable`: the signal could not be measured because the sensor is absent, no measurement was obtainable (e.g., no location fix), or the Wallet does not implement this signal type; `value` is absent.
-- `denied`: the signal could not be measured because the required permission was refused; `value` is absent.
+- `unsupported`: the device or its operating system cannot provide the signal at all, because the hardware is absent (for example, no telephony or no location hardware), because the platform offers no interface for it in this operating system version, or because not every required member of the signal's `value` can be obtained on this device. The status is a property of the device and its operating system version, independent of the transaction and of any permission; `value` is absent.
+- `unavailable`: the device can provide the signal, but no measurement was obtained for this transaction, for example because there was no location fix, a sensor or the platform failed transiently, or the measurement aged out (Section 4.3); `value` is absent.
+- `denied`: the signal could not be measured because the user refused a required permission or switched the capability off for all applications, for example by disabling location services; `value` is absent.
 
-A required signal (Section 4.1) **SHALL NOT** be silently omitted: if it cannot be measured, the Wallet **SHALL** include its envelope with `status` set to `unavailable` or `denied`. This lets the Authorizing Party apply its own policy to missing measurements.
+The Wallet **SHALL NOT** report `unsupported` because of its own configuration, such as a permission it does not declare, and **SHALL NOT** report any status for a signal type it does not implement (Section 4.2). Signal types may restrict the statuses they allow ([PaSO Risk Signal Registry] Section 2).
+
+A required signal (Section 4.1) **SHALL NOT** be silently omitted: if it cannot be measured, the Wallet **SHALL** include its envelope with `status` set to `unsupported`, `unavailable` or `denied`. This lets the Authorizing Party apply its own policy to missing measurements.
 
 ## 3 Risk Signal Profiles
 
 ### 3.1 Purpose
 
-A **risk signal profile** bundles risk signal types into a single referencable set, each with a requirement flag and an optional freshness bound. Profiles exist so that an ecosystem can state its risk-signal expectations once, and have Attestation Providers and Transaction Data Type Rulebooks reference them, instead of restating an enumeration in every credential's metadata.
+A **risk signal profile** bundles risk signal types into a single referencable set, each with a requirement flag and an optional freshness bound. Profiles are the only source of the signals a Wallet collects (Section 4.1). An ecosystem states its risk-signal expectations once in a profile, Attestation Providers and Transaction Data Type Rulebooks reference it, and Wallets implement it as a whole (Section 4.2).
 
 A profile is a governance document, not part of this specification. This section defines what a profile contains and how it is identified; any organisation **MAY** publish one. PaSO publishes exactly one, the [PaSO Default Risk Signal Profile].
 
@@ -120,27 +123,26 @@ A profile **SHALL NOT** declare more than one entry for the same signal type.
 
 The Wallet **SHALL** resolve the **effective signal set** for the matched transaction data type as follows:
 
-1. **Collect referenced profiles.** Gather every risk signal profile referenced by either source:
-   - the `risk_signal_profiles` member declared for the transaction data type in the signed credential metadata (per [PaSO Proof Metadata]), and
-   - the profiles referenced for the transaction data type by its Transaction Data Type Rulebook (per [PaSO Core] Section 5), where the Wallet implements that rulebook ([PaSO Core] Section 5.5).
+1. **Collect referenced profiles.** Gather every risk signal profile referenced by any of the following sources:
+   - the `risk_signal_profiles` member declared for the transaction data type in its `transaction_data_types` entry of the signed credential metadata ([PaSO Proof Metadata] Section 3);
+   - the profiles referenced for the transaction data type by its Transaction Data Type Rulebook ([PaSO Core] Section 5), where the Wallet implements that rulebook ([PaSO Core] Section 5.5); and
+   - where the `transaction_data` entry carries ad-hoc metadata valid per [PaSO Proof Metadata] Section 5.3, the `adhoc_risk_signal_profiles` member of the `credential_metadata` object of the signed credential metadata JWT against which that ad-hoc metadata was verified. Its value is an array of profile identifiers that applies to every transaction data type the credential supports only through ad-hoc metadata.
 
 2. **Union the profile entries.** The effective signal set is the union of the `signals` entries of every referenced profile. Where the same signal type appears in more than one referenced profile, `required` is the logical OR of its values and `max_age` is the minimum of the values present. The strictest constraint wins in every case.
 
-3. **Apply enumerations as a ratchet.** Apply the `risk_signals` array declared in the signed credential metadata, and, where the Wallet implements the Transaction Data Type Rulebook, any signals it enumerates directly, over the unioned set. An enumeration entry **MAY** introduce a signal type absent from every referenced profile, promote `required` from `false` to `true`, or lower `max_age`. An enumeration entry **SHALL NOT** demote `required` from `true` to `false` and **SHALL NOT** raise `max_age`; where it specifies a looser value than a referenced profile established, the Wallet **SHALL** apply the stricter value.
+A signal in the effective set whose resolved `required` is `true` is a **required signal**. One whose resolved `required` is `false` is an **optional signal**. Where no source references a profile, the effective signal set is empty.
 
-A signal in the effective set whose resolved `required` is `true` is a **required signal**. One whose resolved `required` is `false` is an **optional signal**.
+The effective signal set is determined by the referenced profiles alone. Neither the signed credential metadata, nor a Transaction Data Type Rulebook, nor ad-hoc metadata can add a signal type to it or change the `required` or `max_age` of an entry; a different signal set requires a different profile, or a new version of a profile (Section 3.2). This module defines no other member that configures risk signals. Any such member, for example a `risk_signals` array in a `transaction_data_types` entry or risk signal members in ad-hoc metadata, is an unrecognised parameter and is ignored ([PaSO Proof Metadata] Section 3).
 
-Where neither source references a profile and neither enumerates a signal, the effective signal set is empty.
+A Wallet that does not implement the rulebook relies on the signed credential metadata, which the Attestation Provider keeps consistent with the rulebook per [PaSO Core] Section 5.5. When resolving the effective signal set for verification (Section 6), the Authorizing Party **SHALL** include the profiles that the rulebook references, regardless of what the Wallet implements.
 
-A Wallet that does not implement the rulebook relies on the signed credential metadata, which the Attestation Provider keeps consistent with the rulebook per [PaSO Core] Section 5.5. When resolving the effective signal set for verification (Section 6), the Authorizing Party **SHALL** include the profiles and signals that the rulebook references or enumerates, regardless of what the Wallet implements.
-
-Where the `transaction_data` entry carries ad-hoc metadata valid per [PaSO Proof Metadata] Section 5.3, the type is not listed in the signed credential metadata ([PaSO Proof Metadata] Section 5.1). The `risk_signal_profiles`, `risk_signals`, and `encrypted` members that this section and Section 7.2 take from the signed credential metadata are therefore taken from that `metadata` object, per [PaSO Proof Metadata] Section 5.4. The rulebook sources apply as for any other entry. The issuer encryption key is obtained from the signed credential metadata per Section 7.3.
+For an entry with ad-hoc metadata, encryption is required where a profile referenced through `adhoc_risk_signal_profiles` requires it (Section 7.2), and the issuer encryption key is obtained from the signed credential metadata per Section 7.3.
 
 ### 4.2 Wallet Processing
 
 When the effective signal set (Section 4.1) contains one or more required signals, the Wallet **SHALL** populate the risk signals container (Section 5) with an envelope for every required signal, each carrying its `status`. The Wallet **MAY** additionally include envelopes for optional signals when they are available. When the effective signal set contains no required signal, the Wallet **MAY** omit the container and the `risk_signals_integrity` claim entirely.
 
-A Wallet that does not implement a signal type resolved as required **SHALL** include that signal's envelope with `status` set to `unavailable` (Section 2.3). The Wallet **SHALL NOT** treat an unimplemented required signal as rendering the `transaction_data` entry incompatible; whether to accept such a transaction is the Authorizing Party's decision.
+A Wallet **implements** a risk signal profile when it has the profile's contents built in and implements every signal type the profile declares, required or optional. Where a profile referenced per Section 4.1 is one the Wallet does not implement, the `transaction_data` entry is not compatible with the credential ([PaSO Core] Section 7.5). The statuses of Section 2.3 describe the device and the transaction, not the Wallet's implementation: the Wallet **SHALL NOT** report a status for a signal type it does not implement. Which profiles a Wallet implements is a matter for its certification and for the governance of the ecosystem in which it is used.
 
 ### 4.3 Freshness
 
@@ -194,7 +196,7 @@ The Authorizing Party **SHALL** perform the following checks on receipt of the p
 
 2. **Presence of required signals.** Resolve the effective signal set for the matched transaction data type per Section 4.1. For every required signal, verify that an envelope with the matching `type` is present in the decoded array, with any `status`. If a required signal's envelope is missing, the Authorizing Party **SHALL** reject the transaction. The absence of a signal that did not resolve as required **SHALL NOT** be treated as a failure.
 
-3. **Envelope well-formedness.** For each envelope, verify that `type` has the `urn:paso:risk:` prefix, `collected_at` is a valid [ISO8601] timestamp, `status` is one of `ok`, `unavailable`, or `denied`, and `value` is present if and only if `status` is `ok`. When `value` is present, verify it conforms to the schema for the signal type. If any envelope is malformed, the Authorizing Party **SHALL** reject the transaction.
+3. **Envelope well-formedness.** For each envelope, verify that `type` has the `urn:paso:risk:` prefix, `collected_at` is a valid [ISO8601] timestamp, `status` is one of `ok`, `unsupported`, `unavailable`, or `denied`, and `value` is present if and only if `status` is `ok`. When `value` is present, verify it conforms to the schema for the signal type. If any envelope is malformed, the Authorizing Party **SHALL** reject the transaction.
 
 4. **Freshness.** For each signal for which the effective signal set resolved a `max_age`, verify that `collected_at` is no older than `max_age`, measured from the time the Authorizing Party received the proof package, allowing for reasonable clock skew and forwarding delay. Where no `max_age` was resolved for a signal, the acceptable window is a matter of Transaction Data Type Rulebook or Authorizing Party policy and is not fixed by this module.
 
@@ -447,21 +449,20 @@ The Wallet encodes the array as CBOR, with definite lengths and the map members 
 
 ### A.4 Metadata Declaration
 
-A `transaction_data_types` entry that references the baseline profile of A.7 and tightens it: a shorter freshness bound is imposed on geolocation, and a signal absent from the profile is added (per [PaSO Proof Metadata]).
+A `transaction_data_types` entry that references the baseline and ecosystem profiles of A.7 (per [PaSO Proof Metadata]):
 
 ```json
 {
   "urn:paso:sca:global:payment:1": {
-    "risk_signal_profiles": ["urn:paso:risk-profile:com.example:baseline:1"],
-    "risk_signals": [
-      { "type": "urn:paso:risk:global:geolocation:1", "max_age": 60 },
-      { "type": "urn:paso:risk:global:device_basics:1", "required": true }
+    "risk_signal_profiles": [
+      "urn:paso:risk-profile:com.example:baseline:1",
+      "urn:paso:risk-profile:com.example:high-value:1"
     ]
   }
 }
 ```
 
-The baseline profile declares geolocation with no `max_age`, so the first enumeration entry lowers it to 60 seconds. The second adds Device Basics, which the baseline profile omits. An entry attempting the reverse of either — raising `max_age`, or setting `required` to `false` against a profile's `true` — would have no effect, per Section 4.1 step 3.
+The metadata references profiles only. It cannot add a signal or tighten a constraint itself (Section 4.1). An Attestation Provider that needs a shorter freshness bound for geolocation references a profile that declares it, as the ecosystem profile does here; one that needs an additional signal does the same.
 
 ### A.5 Encrypted Risk Signals Container (SD-JWT-VC)
 
@@ -506,9 +507,7 @@ A `transaction_data_types` entry requiring encryption, with the issuer encryptio
 {
   "transaction_data_types": {
     "urn:paso:sca:global:payment:1": {
-      "risk_signals": [
-        { "type": "urn:paso:risk:global:geolocation:1", "required": true }
-      ],
+      "risk_signal_profiles": ["urn:paso:risk-profile:com.example:baseline:1"],
       "encrypted": true
     }
   },
@@ -538,6 +537,7 @@ A baseline profile `urn:paso:risk-profile:com.example:baseline:1` declares:
 | `urn:paso:risk:global:geolocation:1`   | `true`     | —         |
 | `urn:paso:risk:global:call_activity:1` | `true`     | —         |
 | `urn:paso:risk:global:device_motion:1` | `true`     | —         |
+| `urn:paso:risk:global:device_basics:1` | `true`     | —         |
 
 An ecosystem profile `urn:paso:risk-profile:com.example:high-value:1` declares:
 
@@ -546,14 +546,14 @@ An ecosystem profile `urn:paso:risk-profile:com.example:high-value:1` declares:
 | `urn:paso:risk:global:geolocation:1`   | `true`     | `120`     |
 | `urn:paso:risk:global:device_basics:1` | `true`     | —         |
 
-A transaction data type referencing both profiles, with the metadata enumeration of A.4 also applied, resolves to:
+A transaction data type referencing both profiles, as in A.4, resolves to:
 
 | `type`                                 | `required` | `max_age` | Source                                              |
 |----------------------------------------|------------|-----------|-----------------------------------------------------|
 | `urn:paso:risk:global:response_mode:1` | `true`     | —         | baseline profile                                    |
-| `urn:paso:risk:global:geolocation:1`   | `true`     | `60`      | both profiles; `max_age` lowered by the enumeration |
+| `urn:paso:risk:global:geolocation:1`   | `true`     | `120`     | both profiles; `max_age` of the ecosystem profile   |
 | `urn:paso:risk:global:call_activity:1` | `true`     | —         | baseline profile                                    |
 | `urn:paso:risk:global:device_motion:1` | `true`     | —         | baseline profile                                    |
-| `urn:paso:risk:global:device_basics:1` | `true`     | —         | ecosystem profile, and the enumeration              |
+| `urn:paso:risk:global:device_basics:1` | `true`     | —         | both profiles                                       |
 
 Neither profile sets `encrypted`, so the Authorizing Party verifies every resolved signal directly. Had either profile set `encrypted` to `true`, those checks would move to the holder of the issuer decryption key per Section 6.1.

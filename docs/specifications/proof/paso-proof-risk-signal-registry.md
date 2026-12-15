@@ -131,7 +131,7 @@ A transaction-fact signal. The `value` is a string: the `response_mode` paramete
 
 A Wallet that implements this signal type **SHALL** report `status` `ok` and **SHALL** set `collected_at` to the time at which it processed the Authorization Request.
 
-The Authorizing Party verifies this value against the Authorization Request it received, per [PaSO Proof Verify] Section 3.
+The value is attested by the Wallet. The Authorizing Party does not receive the Authorization Request ([PaSO Proof Verify] Section 2) and relies on this signal for the `response_mode`.
 
 ### 2.8 Authentication Methods
 

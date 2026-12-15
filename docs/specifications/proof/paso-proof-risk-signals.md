@@ -220,7 +220,7 @@ How the container reaches the issuer in a third-party flow where the Authorizing
 
 ### 6.2 Retention
 
-The Authorizing Party **MAY** delete the risk signals container once it has completed the checks of Section 6 and its risk assessment. The rest of the proof package ([PaSO Proof Verify] Section 2) remains verifiable, because the holder binding proof signs only `risk_signals_integrity`, and the retained value records which container was evaluated. When the Authorizing Party later re-verifies a proof package whose container it has deleted, the checks of Section 6 are not repeated, and the absence of the container **SHALL NOT** be treated as a failure. How long the container is retained is Authorizing Party policy.
+The Authorizing Party **MAY** delete the risk signals container once it has completed the checks of Section 6 and its risk assessment. The proof package ([PaSO Proof Verify] Section 2) remains verifiable, because the holder binding proof signs only `risk_signals_integrity`, the container travels beside the proof package rather than under the Relying Party's signature, and the retained value records which container was evaluated. When the Authorizing Party later re-verifies a proof package whose container it has deleted, the checks of Section 6 are not repeated, and the absence of the container **SHALL NOT** be treated as a failure. How long the container is retained is Authorizing Party policy.
 
 Where the container was not encrypted, a party holding the retained integrity value can confirm a guessed signal set, such as a location, by recomputing it. Encryption (Section 7) prevents this.
 

@@ -30,6 +30,7 @@ Draft-3 is compared with the published draft-2. Changes made and then superseded
 - **Breaking** When locale selection fails or no encryption key is available, treat the entry as not compatible and fall back to the next entry, instead of excluding the credential ([Core §7.5](specifications/paso-core.md)).
 - **Breaking** For types that reference the Default risk profile, include an `amr` envelope; the profile now has eight required signals ([Default](rulebooks/risk_profiles/Default.md)).
 - **Breaking** Send risk signals as the `risk_signals` Authorization Response parameter next to `vp_token`, encoded as a base64url string (JSON for SD-JWT VC, CBOR for mdoc) or, when encrypted, as a JWE or base64url `COSE_Encrypt`. Put only its integrity value, `risk_signals_integrity`, into the holder binding proof. Encrypt, then hash, then sign. Store the parameter in the log ([Risk Signals §5, §7.4](specifications/proof/paso-proof-risk-signals.md), [Core §6.1](specifications/paso-core.md), [Log §3](specifications/proof/paso-proof-log.md)).
+- **Breaking** Stop sending `wallet_instance_version`. Report your version in the new required `wallet_version` member of Device Basics, and record it in the log with each transaction ([Core §6.1](specifications/paso-core.md), [Registry §2.5](specifications/proof/paso-proof-risk-signal-registry.md), [Log §3](specifications/proof/paso-proof-log.md)).
 - **New** In the simple profile, let the user choose when several credentials match ([Core §7.3](specifications/paso-core.md)).
 - **Clarified** Apply rulebook risk signal profiles, enumerations and encryption requirements only for rulebooks you implement; otherwise follow the signed credential metadata ([Core §5.5](specifications/paso-core.md), [Risk Signals §4.1, §7.2](specifications/proof/paso-proof-risk-signals.md)).
 - **Clarified** Compute `transaction_data_hash` over the entry's base64url string as received, with `sha-256` unless the rulebook names another algorithm ([Core §6.1](specifications/paso-core.md)).
@@ -69,6 +70,7 @@ Draft-3 is compared with the published draft-2. Changes made and then superseded
 - **Breaking** Do not treat `amr` as evidence of SCA. SCA rests on holder binding, and the `amr` check is removed. Where the Default risk profile applies, an `amr` envelope is now required ([Core §4.2](specifications/paso-core.md), [Verify §3](specifications/proof/paso-proof-verify.md), [Default](rulebooks/risk_profiles/Default.md)).
 - **Breaking** If you expose the proposed endpoint, accept only a signed JWT or a JWE containing one. Verify the signature, `typ` and certificate chain, and respond `401` on failure ([Verify §4](specifications/proof/paso-proof-verify.md)).
 - **Breaking** Check the `risk_signals` value against `risk_signals_integrity` before the risk-signal checks, and reject if either is present without the other ([Verify §3](specifications/proof/paso-proof-verify.md), [Risk Signals §6](specifications/proof/paso-proof-risk-signals.md)).
+- **Breaking** The Wallet version is no longer in the holder binding proof. Read it from `wallet_version` in Device Basics, where a risk signal profile requires that signal ([Core §6.1](specifications/paso-core.md), [Registry §2.5](specifications/proof/paso-proof-risk-signal-registry.md)).
 - **New** You may delete the risk signals after your risk assessment. The retained proof package stays verifiable, and re-verification skips the risk-signal checks ([Risk Signals §6.2](specifications/proof/paso-proof-risk-signals.md), [Verify §3](specifications/proof/paso-proof-verify.md)).
 - **Clarified** Keep applying the rulebook's risk signal profiles, enumerations and encryption requirements when verifying, as in draft-2, even where the Wallet does not implement the rulebook and follows the signed credential metadata ([Risk Signals §4.1, §7.2](specifications/proof/paso-proof-risk-signals.md)).
 - **Clarified** `transaction_data_hash` is computed over the entry's base64url string as received ([Core §6.1](specifications/paso-core.md)).
@@ -90,6 +92,7 @@ Draft-3 is compared with the published draft-2. Changes made and then superseded
 - **Clarified** Generic transaction types, such as login or limit changes, are served by ad-hoc metadata instead of a generic rulebook ([Introduction §6.2, §6.3](index.md)).
 - **Clarified** The proof package hand-off uses a proposed endpoint with a signed, optionally encrypted envelope, and a payment scheme may define its own ([Introduction §4.2 and §7.2](index.md)).
 - **Clarified** The proof package includes the risk signals when sent, the sequence diagrams show the `risk_signals` response parameter, and risk signals can be deleted while the evidence stays verifiable ([Introduction §4.2, §7 and §9](index.md)).
+- **Clarified** The holder binding proof no longer lists the Wallet version ([Introduction §4.1](index.md)).
 
 #### PaSO Core
 
@@ -99,6 +102,7 @@ Draft-3 is compared with the published draft-2. Changes made and then superseded
 - **Breaking** A presentation carries exactly one PaSO Credential. The credential query identifiers referenced by PaSO-targeted entries form a single slot, the PaSO slot. Every alternative of its credential set contains exactly one of them, and that set is not optional. Without `credential_sets`, the PaSO entries reference exactly one credential query. No such query sets `multiple` to `true`. A Wallet rejects a request that breaks these rules ([Core §7.3, §7.4.1](specifications/paso-core.md)).
 - **Breaking** Failures have one of three consequences: rejecting the request, excluding the credential, or making the entry not compatible with the credential. A locale-selection failure and a missing encryption key are now entry-level, so the Wallet falls back to the next entry instead of excluding the credential ([Core §7.5](specifications/paso-core.md)).
 - **Breaking** The `risk_signals` claim is replaced by `risk_signals_integrity`, the W3C SRI value of the risk signals container sent next to `vp_token`; for mdoc it is a `tstr` data element ([Core §6.1, §6.3](specifications/paso-core.md)).
+- **Breaking** `wallet_instance_version` is removed from the SCA response claims; the Relying Party no longer receives the Wallet version ([Core §6.1, §6.3](specifications/paso-core.md)).
 - **New** A Transaction Data Type Rulebook may include a Static Presentation section, which defines the static presentation and its strings per language. A type with such a section is always rendered statically; its entry is not compatible if the Wallet does not implement the rulebook or the entry carries ad-hoc metadata. The section is part of the immutable semantic structure of the type ([Core §5.3, §7.5](specifications/paso-core.md)).
 - **New** A type used only with ad-hoc metadata needs no rulebook ([Core §5.1](specifications/paso-core.md)).
 - **New** In the simple profile, several credentials may match the credential query; the user selects one, and the display follows the selection. The simple profile's boundary is stated exactly, and every other PaSO request is in the advanced profile ([Core §7.3, §7.4](specifications/paso-core.md)).
@@ -148,12 +152,14 @@ Draft-3 is compared with the published draft-2. Changes made and then superseded
 
 #### Risk Signal Registry
 
+- **Breaking** Device Basics gains the required member `wallet_version`; the type keeps `urn:paso:risk:global:device_basics:1`. Device-fact signals may report a property of the Wallet application, and an ecosystem using Device Basics in a third-party flow should require encryption ([Registry §2, §2.5](specifications/proof/paso-proof-risk-signal-registry.md)).
 - **Clarified** The `amr` signal no longer has to cover two categories of authentication elements in a PSD2 context, and an ecosystem that requires SCA is no longer obliged to publish a risk signal profile that requires it. SCA rests on holder binding ([Registry](specifications/proof/paso-proof-risk-signal-registry.md), [Core §4.2, §6.1](specifications/paso-core.md)).
 
 #### Log Module
 
 - **Breaking** The Wallet stores the `risk_signals` response parameter with the `vp_token` ([Log §3](specifications/proof/paso-proof-log.md)).
-- **New** Replay of a statically rendered presentation reproduces the static presentation of the Wallet version recorded in `wallet_instance_version`, in the language reported in `display_locale` ([Log §5](specifications/proof/paso-proof-log.md)).
+- **Breaking** The Wallet stores its version with each transaction ([Log §3](specifications/proof/paso-proof-log.md)).
+- **New** Replay of a statically rendered presentation reproduces the static presentation of the Wallet version recorded in the log, in the language reported in `display_locale` ([Log §5](specifications/proof/paso-proof-log.md)).
 - **Clarified** Resolved resources no longer include SVG templates; they are the resources fetched for display, such as remote images ([Log §3](specifications/proof/paso-proof-log.md)).
 
 #### Payment rulebook

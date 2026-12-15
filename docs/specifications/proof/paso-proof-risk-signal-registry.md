@@ -28,9 +28,11 @@ Each entry below defines a signal type URN and the structure of its `value`. The
 
 Signal types divide into three kinds, which differ in how `status` and `collected_at` behave:
 
-- **Measured signals** (Sections 2.1 to 2.4) report a sensor or platform observation. Measurement can fail or be refused, so `status` **MAY** be `unavailable` or `denied`, and `collected_at` is the time of measurement.
-- **Device-fact signals** (Sections 2.5 and 2.6) report a property of the device platform or of the Wallet application. No permission is involved, so `status` **SHALL NOT** be `denied`. A Wallet that implements the type **SHALL** report `status` `ok`, except that it **MAY** report `unavailable` where the platform does not expose the values. `collected_at` is the time of reading.
+- **Measured signals** (Sections 2.1 to 2.4) report a sensor or platform observation. The device can lack the capability, and measurement can fail or be refused, so `status` **MAY** be `unsupported`, `unavailable` or `denied` ([PaSO Risk Signals] Section 2.3), and `collected_at` is the time of measurement.
+- **Device-fact signals** (Sections 2.5 and 2.6) report a property of the device platform or of the Wallet application. No permission is involved, so `status` **SHALL NOT** be `denied`. A Wallet that implements the type **SHALL** report `status` `ok`, except that it **MAY** report `unsupported` where the platform does not expose the values, and `unavailable` where the platform fails to provide them transiently. `collected_at` is the time of reading.
 - **Transaction-fact signals** (Section 2.7) report something the Wallet already knows from processing the transaction. No sensor and no permission is involved, so a Wallet that implements the type **SHALL** report `status` `ok`.
+
+The `unsupported` status reports a capability that the device or its operating system lacks, never a signal type the Wallet does not implement ([PaSO Risk Signals] Section 4.2). The Authorizing Party can assess it only against the device and operating system version that report it. A risk signal profile that includes a measured or device-fact signal type **SHOULD** therefore also include Device Basics (Section 2.5).
 
 ### 2.1 Geolocation
 
@@ -71,6 +73,8 @@ A measured signal. The `value` reports current device orientation and a bounded 
 | `acceleration`  | yes      | Object with `rms` and `max`, each the user-acceleration magnitude in *g* over the window.                      |
 | `rotation_rate` | yes      | Object with `rms` and `max`, each the gyroscope rotation-rate magnitude in radians per second over the window. |
 
+A device that cannot provide every required member, for example a device without a gyroscope, reports `status` `unsupported` ([PaSO Risk Signals] Section 2.3).
+
 ### 2.4 Screen Capture
 
 Type: `urn:paso:risk:global:screen_capture:1`
@@ -84,7 +88,7 @@ A measured signal. The `value` reports whether the device screen was captured â€
 | `active_in_window` | no       | `true` if screen capture was observed active at any point in the window, `false` if the platform reported it inactive throughout. |
 | `screenshot_count` | no       | Number of screenshots the platform reported during the window.                                                                    |
 
-At least one of `state`, `active_in_window`, or `screenshot_count` **SHALL** be present. A `value` containing only `window_ms` is not permitted: where the platform exposes none of the three observation members, the Wallet **SHALL** report `status` `unavailable` instead. Where the platform exposes either of `state` or `active_in_window`, it exposes both; if one is present, the other **SHALL** be present as well.
+At least one of `state`, `active_in_window`, or `screenshot_count` **SHALL** be present. A `value` containing only `window_ms` is not permitted: where the platform exposes none of the three observation members, the Wallet **SHALL** report `status` `unsupported` instead. Where the platform exposes either of `state` or `active_in_window`, it exposes both; if one is present, the other **SHALL** be present as well.
 
 The observation window **SHOULD** cover the period during which the transaction details were displayed to the user for consent.
 

@@ -32,7 +32,7 @@ For each [OID4VP] presentation session involving PaSO transaction data, whether 
 
 1. **The [OID4VP] Authorization Request** as received by the Wallet.
 
-2. **The full `vp_token`** as delivered to the Relying Party. If the transaction was not completed, whatever was produced at the point of abandonment, or nothing if no token was generated.
+2. **The full `vp_token`** as delivered to the Relying Party, and the `risk_signals` response parameter ([PaSO Risk Signals] Section 5) if one was delivered. If the transaction was not completed, whatever was produced at the point of abandonment, or nothing if no token was generated.
 
 3. **Resolved resources**: all external resources fetched during the transaction for transaction display, such as remote images. For each resource, the Wallet **SHALL** store:
    - the URL from which the resource was retrieved,
@@ -56,6 +56,7 @@ The Wallet **SHOULD** provide a mechanism to replay the full presentation reques
 |----------------------------------|----------------------------------------------------------------------------------------------------------------------------|
 | [PaSO Core]                      | [PaSO Core](../paso-core.md)                                                                                               |
 | [PaSO Proof Metadata]            | [PaSO Proof: Metadata Module](paso-proof-metadata.md)                                                                      |
+| [PaSO Risk Signals]              | [PaSO Proof: Risk Signals Module](paso-proof-risk-signals.md)                                                              |
 | [PaSO View]                      | [PaSO View](../paso-view.md)                                                                                               |
 | [OID4VP]                         | [OpenID for Verifiable Presentations 1.0](https://openid.net/specs/openid-4-verifiable-presentations-1_0.html)             |
 | [RFC2119]                        | [RFC 2119 — Key words for use in RFCs](https://www.rfc-editor.org/rfc/rfc2119.html)                                        |

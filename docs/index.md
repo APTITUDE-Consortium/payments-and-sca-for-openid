@@ -112,7 +112,7 @@ The intent is that the proof captures not just *that* the user signed, but *what
 
 ### 4.2 The proof package and the Authorizing Party
 
-In a third-party flow, the relying party forwards an unmodified **proof package** — the original signed request plus the wallet's presentation — to the authorizing party. The authorizing party then independently re-verifies everything: the request signature and relying-party identity, the credential's validity and revocation status, the holder binding proof, the SCA response claims (re-hashing the transaction data and re-computing the integrity values), and conformance of the payload to the applicable rulebook. PaSO proposes a standard endpoint with a signed, optionally encrypted envelope for this hand-off; a payment scheme may define its own.
+In a third-party flow, the relying party forwards an unmodified **proof package** — the original signed request plus the wallet's presentation and, when sent, its risk signals — to the authorizing party. The authorizing party then independently re-verifies everything: the request signature and relying-party identity, the credential's validity and revocation status, the holder binding proof, the SCA response claims (re-hashing the transaction data and re-computing the integrity values), and conformance of the payload to the applicable rulebook. PaSO proposes a standard endpoint with a signed, optionally encrypted envelope for this hand-off; a payment scheme may define its own.
 
 The key property is **independent re-verifiability**: the authorizing party does not have to trust the relying party's word; it can reconstruct and check the evidence itself.
 
@@ -212,8 +212,8 @@ sequenceDiagram
     wallet ->> user: Render transaction data for consent
     user ->> user: Review amount and payee
     user ->> wallet: Authenticate (two independent factors)
-    wallet ->> wallet: Produce holder binding proof (transaction_data hash, request integrity, risk signals, jti)
-    wallet -->> rp: OpenID4VP response (vp_token)
+    wallet ->> wallet: Produce holder binding proof (transaction_data hash, request integrity, risk signals integrity, jti)
+    wallet -->> rp: OpenID4VP response (vp_token, risk_signals)
     deactivate wallet
     rp ->> rp: Verify proof against original request (re-hash, integrity, risk signals, replay check)
     rp -->> wallet: Result
@@ -223,7 +223,7 @@ sequenceDiagram
 
 ### 7.2 Third-party flow
 
-In the third-party flow, the Relying Party is distinct from the Authorizing Party and Attestation Provider. A relying party — for example, a merchant or a merchant-side service — collects the user's consent, then forwards the unmodified proof package (the original signed request plus the wallet's presentation) to the authorizing party, which holds the trust relationship and ultimately verifies and authorizes the transaction. PaSO proposes a standard ingestion endpoint with a signed, optionally encrypted envelope for this hand-off; a payment scheme may define its own. Either way, the authorizing party independently re-verifies the evidence rather than trusting the relying party's word.
+In the third-party flow, the Relying Party is distinct from the Authorizing Party and Attestation Provider. A relying party — for example, a merchant or a merchant-side service — collects the user's consent, then forwards the unmodified proof package (the original signed request plus the wallet's presentation and, when sent, its risk signals) to the authorizing party, which holds the trust relationship and ultimately verifies and authorizes the transaction. PaSO proposes a standard ingestion endpoint with a signed, optionally encrypted envelope for this hand-off; a payment scheme may define its own. Either way, the authorizing party independently re-verifies the evidence rather than trusting the relying party's word.
 
 ```mermaid
 sequenceDiagram
@@ -240,10 +240,10 @@ sequenceDiagram
     wallet ->> user: Render transaction data for consent
     user ->> user: Review amount and payee
     user ->> wallet: Authenticate (two independent factors)
-    wallet ->> wallet: Produce holder binding proof (transaction_data hash, request integrity, risk signals, jti)
-    wallet -->> rp: OpenID4VP response (vp_token)
+    wallet ->> wallet: Produce holder binding proof (transaction_data hash, request integrity, risk signals integrity, jti)
+    wallet -->> rp: OpenID4VP response (vp_token, risk_signals)
     deactivate wallet
-    Note over rp,ap: Proof package forwarded (signed request + vp_token), signed, optionally encrypted
+    Note over rp,ap: Proof package forwarded (signed request + vp_token + risk_signals), signed, optionally encrypted
     rp ->> ap: Forward proof package
     ap ->> ap: Verify proof against original request (re-hash, integrity, risk signals, replay check, payload vs rulebook)
     ap -->> rp: Transaction result
@@ -307,7 +307,7 @@ PaSO is technology that helps a payment service provider *implement* these requi
 
 **Requirement.** PSD2 places the burden on the payment service provider to prove that a transaction was authenticated (e.g. PSD2 Articles 72 and 97). This makes after-the-fact evidence essential, and the EBA Opinion's emphasis on well-defined, independent elements is only useful if their use can later be demonstrated.
 
-**How PaSO helps.** PaSO is built around independently re-verifiable, replayable evidence. The proof package lets the authorizing party reconstruct and re-check every element — request signature, credential validity and revocation, holder binding proof, the dynamic-linking hash, the integrity values, the risk signals, and the displayed locale. The logging module has the wallet retain the request, the presentation, the signed metadata, and any resolved resources, so a past transaction can be replayed exactly as it occurred. Together these provide the kind of evidence a provider needs to discharge its burden of proof in a dispute.
+**How PaSO helps.** PaSO is built around independently re-verifiable, replayable evidence. The proof package lets the authorizing party reconstruct and re-check every element — request signature, credential validity and revocation, holder binding proof, the dynamic-linking hash, the integrity values, the risk signals, and the displayed locale. Risk signals are bound to the proof only by an integrity value, so the authorizing party can delete this personal data after its risk assessment while the rest of the evidence stays verifiable. The logging module has the wallet retain the request, the presentation, the signed metadata, and any resolved resources, so a past transaction can be replayed exactly as it occurred. Together these provide the kind of evidence a provider needs to discharge its burden of proof in a dispute.
 
 ### 9.7 Summary mapping
 

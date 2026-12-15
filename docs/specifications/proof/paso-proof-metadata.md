@@ -261,6 +261,7 @@ When displaying a PaSO Credential in [SD-JWT-VC] format, the Wallet **SHALL** re
 |-------------|----------------------------------------------------------------------------------------------------------------------------|
 | [PaSO Core] | [PaSO Core](../paso-core.md)                                                                                               |
 | [PaSO View] | [PaSO View](../paso-view.md)                                                                                               |
+| [PaSO Risk Signals] | [PaSO Proof: Risk Signals Module](paso-proof-risk-signals.md)                                                      |
 | [OID4VP]    | [OpenID for Verifiable Presentations 1.0](https://openid.net/specs/openid-4-verifiable-presentations-1_0.html)             |
 | [OID4VCI]   | [OpenID for Verifiable Credential Issuance 1.0](https://openid.net/specs/openid-4-verifiable-credential-issuance-1_0.html) |
 | [RFC2119]   | [RFC 2119 — Key words for use in RFCs](https://www.rfc-editor.org/rfc/rfc2119.html)                                        |
@@ -515,7 +516,7 @@ A `transaction_data_types` entry that serves `en`, `de`, and default entries. Ev
 
 ### A.7 Signed Credential Metadata JWT Payload without Published Transaction Data Types
 
-A signed credential metadata JWT payload for an Attestation Provider that publishes no transaction data types (Section 3). Every PaSO transaction with this credential therefore requires ad-hoc metadata supplied by a Relying Party listed in `adhoc_metadata_clients` (Section 5). The JWT still carries the credential's `display` and the issuer's `risk_signals_encryption_keys`.
+A signed credential metadata JWT payload for an Attestation Provider that publishes no transaction data types (Section 3). Every PaSO transaction with this credential therefore requires ad-hoc metadata supplied by a Relying Party listed in `adhoc_metadata_clients` (Section 5). The JWT still carries the credential's `display`, the risk signal profiles that apply to ad-hoc types (`adhoc_risk_signal_profiles`, [PaSO Risk Signals] Section 4.1) and the issuer's `risk_signals_encryption_keys`.
 
 ```json
 {
@@ -532,6 +533,7 @@ A signed credential metadata JWT payload for an Attestation Provider that publis
     ],
     "transaction_data_types": {},
     "adhoc_metadata_clients": ["x509_san_dns:bank.example"],
+    "adhoc_risk_signal_profiles": ["urn:paso:risk-profile:global:default:1"],
     "risk_signals_encryption_keys": {
       "keys": [
         {

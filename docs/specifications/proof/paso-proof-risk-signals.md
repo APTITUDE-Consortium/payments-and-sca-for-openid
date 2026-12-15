@@ -351,7 +351,7 @@ The plaintext array of envelopes inside a risk signals container, for a transact
 ]
 ```
 
-The container is the encoded form of such an array (A.2, A.3).
+The Wallet serialises such an array and encrypts it; the container is the resulting encrypted structure (A.2, A.3).
 
 ### A.2 Risk Signals Container and KB-JWT Payload (SD-JWT-VC)
 
@@ -374,14 +374,30 @@ The plaintext array of envelopes for this example:
 ]
 ```
 
-The Wallet serialises the array as JSON without whitespace, with the members in the order shown, and encodes the result with base64url without padding. The result is the risk signals container (Section 5.1).
+The Wallet serialises the array as JSON without whitespace, with the members in the order shown (Section 5.1), and encrypts the result as a JWE in compact serialization (Section 7.5.1) to the risk signals encryption key of A.6, with the example ephemeral key and initialisation vector of A.5. The JWE is the risk signals container.
+
+The JWE protected header, decoded. It is serialised as JSON without whitespace, with the members in the order shown, before base64url encoding:
+
+```json
+{
+  "alg": "ECDH-ES",
+  "enc": "A256GCM",
+  "kid": "rs-enc-1",
+  "epk": {
+    "kty": "EC",
+    "crv": "P-256",
+    "x": "gI0GAILBdu7T53akrFmMyGcsF3n5dO7MmwNBHKW5SV0",
+    "y": "SLW_xSffzlPWrHEVI30DHM_4egVwt3NQqeUD7nMFpps"
+  }
+}
+```
 
 **Authorization Response** (the decrypted `direct_post.jwt` payload), with the container as the `risk_signals` parameter next to `vp_token`:
 
 ```json
 {
   "vp_token": { "sca_card": ["<Issuer-signed JWT>~<Disclosure>~…~<KB-JWT>"] },
-  "risk_signals": "W3sidHlwZSI6InVybjpwYXNvOnJpc2s6Z2xvYmFsOnJlc3BvbnNlX21vZGU6MSIsImNvbGxlY3RlZF9hdCI6IjIwMjYtMDctMjRUMTA6MTU6MzBaIiwic3RhdHVzIjoib2siLCJ2YWx1ZSI6ImRpcmVjdF9wb3N0Lmp3dCJ9LHsidHlwZSI6InVybjpwYXNvOnJpc2s6Z2xvYmFsOmdlb2xvY2F0aW9uOjEiLCJjb2xsZWN0ZWRfYXQiOiIyMDI2LTA3LTI0VDEwOjE1OjMwWiIsInN0YXR1cyI6Im9rIiwidmFsdWUiOnsibGF0Ijo1Mi41MiwibG9uIjoxMy40MDUsImFjY3VyYWN5IjoxMi41fX1d"
+  "risk_signals": "eyJhbGciOiJFQ0RILUVTIiwiZW5jIjoiQTI1NkdDTSIsImtpZCI6InJzLWVuYy0xIiwiZXBrIjp7Imt0eSI6IkVDIiwiY3J2IjoiUC0yNTYiLCJ4IjoiZ0kwR0FJTEJkdTdUNTNha3JGbU15R2NzRjNuNWRPN01td05CSEtXNVNWMCIsInkiOiJTTFdfeFNmZnpsUFdySEVWSTMwREhNXzRlZ1Z3dDNOUXFlVUQ3bk1GcHBzIn19..48V1_ALb6US04U3b.gpPQoXowP91a8hd5WrIbijiVgw2zn22wZP2MOrHmFzVFbea29IFAk-u0OovdO7QHlvI3MYIT5doF44ObLLsjsjuWkbmbHrG1UK49TaQ2_EWDZZ4MJQo8sNTCtvgeug019rI0-XT3-mv3zaBVh7gSvHsP2xlrH1Bp2d-VUieROGcrjqK3eycZj3HEjNwCd6hZ2v7pOZKpSHCp4FjkCS7BcuoG_TQWx8hTOTJT77DXjW51GBCAmssnZQpG4kyAPRPtaAaPTIBPBqVmsRE6oI4jw4NALxccKzJoC8SRUrnS1MZxoUWahLjbaxaasGfsskENl3D0VFOm9-8FInzttFaurpNgSef3IHuuwPw20yC6tj--b6bf.ZiMiXVRWnIijqYMdHZQlUQ"
 }
 ```
 
@@ -395,11 +411,11 @@ The Wallet serialises the array as JSON without whitespace, with the members in 
   "display_locale": "de",
   "transaction_data_hash": "OJcnQQByvV1iTYxiQQQx4dact-TNnSG-Ku_cs_6g55Q",
   "transaction_data_hash_alg": "sha-256",
-  "risk_signals_integrity": "sha256-qZDcmxtd7C9tCLvyYyHsU7j6B4olqRvFRtnNqerYx/E="
+  "risk_signals_integrity": "sha256-DbkJzZQkrbJgxzMUUGmYiZV00YSkAeCD9iRLZIcgb5w="
 }
 ```
 
-The `risk_signals_integrity` value is the [W3C.SRI] integrity value of the `risk_signals` string above, computed over that string exactly as transmitted. The array itself is not part of the KB-JWT.
+The `risk_signals_integrity` value is the [W3C.SRI] integrity value of the JWE compact string above, computed over that string exactly as transmitted. The Authorizing Party checks it before, and independently of, decryption (Section 6.1). Neither the plaintext array nor the JWE is part of the KB-JWT.
 
 ### A.3 Risk Signals Container and DeviceSigned Namespace (mdoc)
 
@@ -416,22 +432,47 @@ The plaintext array of envelopes for this example, in CBOR diagnostic notation:
 ]
 ```
 
-The Wallet encodes the array as CBOR, with definite lengths and the map members in the order shown, and encodes the result with base64url without padding (Section 5.2). Numbers are float64 in this example.
+The Wallet encodes the array as CBOR, with definite lengths and the map members in the order shown (Section 5.2). Numbers are float64 in this example. It encrypts the result as a `COSE_Encrypt_Tagged` structure (Section 7.5.2) to the risk signals encryption key of A.6, with the example ephemeral key and initialisation vector of A.5, and encodes the structure with base64url without padding. The result is the risk signals container.
+
+The `COSE_Encrypt_Tagged` structure, in CBOR diagnostic notation, with the ciphertext abbreviated:
+
+```cbor-diag
+96([
+  / protected / << { / alg / 1 : 3 / A256GCM / } >>,
+  / unprotected / { / iv / 5 : h'e3c575fc02dbe944b4e14ddb' },
+  / ciphertext / h'd16669330447fc06…',
+  / recipients / [
+    [
+      / protected / << { / alg / 1 : -25 / ECDH-ES + HKDF-256 / } >>,
+      / unprotected / {
+        / ephemeral key / -1 : {
+          / kty / 1 : 2 / EC2 /,
+          / crv / -1 : 1 / P-256 /,
+          / x / -2 : h'808d060082c176eed3e776a4ac598cc8672c1779f974eecc9b03411ca5b9495d',
+          / y / -3 : h'48b5bfc527dfce53d6ac7115237d031ccff87a0570b77350a9e503ee7305a69b'
+        },
+        / kid / 4 : 'rs-enc-1'
+      },
+      / ciphertext / h''
+    ]
+  ]
+])
+```
 
 **Authorization Response**, with the container as the `risk_signals` parameter next to `vp_token`:
 
 ```json
 {
   "vp_token": { "sca_card": ["<base64url DeviceResponse>"] },
-  "risk_signals": "gaRkdHlwZXgidXJuOnBhc286cmlzazpnbG9iYWw6Z2VvbG9jYXRpb246MWxjb2xsZWN0ZWRfYXR0MjAyNi0wNy0yNFQxMDoxNTozMFpmc3RhdHVzYm9rZXZhbHVlo2NsYXT7QEpCj1wo9cNjbG9u-0Aqz1wo9cKPaGFjY3VyYWN5-0ApAAAAAAAA"
+  "risk_signals": "2GCEQ6EBA6EFTOPFdfwC2-lEtOFN21ia0WZpMwRH_AbhoANis4Y6JR38GHBx8rj8WdX4fnU-hDsrVdRCe-DBCGwkYoHQI_0SXoijIiwng-nCs3fxkAVV2x6R7Y0zqNfeN06RpB24SR2kYeKENcc4dpiRKImefUh-xEM6abVBV9sDNFsgkD1NP-4cbdX9m7Rpdp975ub44cVNyMCUct9Nnm-38URl1YXFTRuDQsZQAqguZoGDRKEBOBiiIKQBAiABIVgggI0GAILBdu7T53akrFmMyGcsF3n5dO7MmwNBHKW5SV0iWCBItb_FJ9_OU9ascRUjfQMcz_h6BXC3c1Cp5QPucwWmmwRIcnMtZW5jLTFA"
 }
 ```
 
-**DeviceSigned namespace**, in CBOR diagnostic notation, showing only the `risk_signals_integrity` element:
+**DeviceSigned namespace**, in CBOR diagnostic notation, showing only the `risk_signals_integrity` element. It is the [W3C.SRI] integrity value of the base64url container string above, computed over that string exactly as transmitted:
 
 ```cbor-diag
 "urn:paso:sca:1" : {
-  "risk_signals_integrity" : "sha256-m8xwQYkqEtRT2NK+gX2flaHW0jnNti3NB9nKE5izfSA="
+  "risk_signals_integrity" : "sha256-9O1GAfyzQc/Lvpze9JE0QYpPsuAblYXIDuZZJP6gRFY="
 }
 ```
 
@@ -452,51 +493,31 @@ A `transaction_data_types` entry that references the baseline and ecosystem prof
 
 The metadata references profiles only. It cannot add a signal or tighten a constraint itself (Section 4.1). An Attestation Provider that needs a shorter freshness bound for geolocation references a profile that declares it, as the ecosystem profile does here; one that needs an additional signal does the same.
 
-### A.5 Encrypted Risk Signals Container (SD-JWT-VC)
+### A.5 Example Keys
 
-When encryption is required, the risk signals container is a JWE compact serialization instead of the encoded array of A.2.
+The encrypted examples of A.2 and A.3, and of [PaSO Core] Annex A.2 and A.3, use the following P-256 keys and initialisation vector. The keys are the "Bob" and "Alice" keys of [RFC7518] Appendix C, and the initialisation vector is that of [JWE] Appendix A.1, so a reader can reproduce every container and integrity value with a JOSE or COSE library.
 
-**Authorization Response:**
+| Item                                           | Member        | Value                                         |
+|------------------------------------------------|---------------|-----------------------------------------------|
+| Risk signals encryption key (`kid` `rs-enc-1`) | `x`           | `weNJy2HscCSM6AEDTDg04biOvhFhyyWvOHQfeF_PxMQ` |
+|                                                | `y`           | `e8lnCO-AlStT-NJVX-crhB7QRYhiix03illJOVAOyck` |
+|                                                | `d` (private) | `VEmDZpDXXK8p8N0Cndsxs924q6nS1RXFASRl6BfUqdw` |
+| Ephemeral key of the Wallet                    | `x`           | `gI0GAILBdu7T53akrFmMyGcsF3n5dO7MmwNBHKW5SV0` |
+|                                                | `y`           | `SLW_xSffzlPWrHEVI30DHM_4egVwt3NQqeUD7nMFpps` |
+|                                                | `d` (private) | `0_NxaRPUMQoAJt50Gz8YiTr8gRTwyEaCumd-MToTmIo` |
+| Initialisation vector                          | base64url     | `48V1_ALb6US04U3b`                            |
 
-```json
-{
-  "vp_token": { "sca_card": ["<Issuer-signed JWT>~<Disclosure>~…~<KB-JWT>"] },
-  "risk_signals": "eyJhbGciOiJFQ0RILUVTIiwiZW5jIjoiQTI1NkdDTSIsImtpZCI6Imlzc3Vlci1lbmMtMSJ9..O94i8v...ciphertext...Q.tag"
-}
-```
+The examples reuse one ephemeral key and initialisation vector so that readers can reproduce the containers and integrity values. All JWE examples therefore share one keystream, and so do all `COSE_Encrypt_Tagged` examples. A Wallet uses a fresh ephemeral key and initialisation vector for every container, as Section 7.4 requires.
 
-**KB-JWT payload:**
+### A.6 Risk Signals Encryption Key (Metadata)
 
-```json
-{
-  "nonce": "bUtJdjJESWdmTWNjb011YQ",
-  "sd_hash": "Re-CtLZfjGLErKy3eSriZ4bBx3AtUH5Q5wsWiiWKIwY",
-  "jti": "deeec2b0-3bea-4477-bd5d-e3462a709481",
-  "display_locale": "de",
-  "transaction_data_hash": "OJcnQQByvV1iTYxiQQQx4dact-TNnSG-Ku_cs_6g55Q",
-  "transaction_data_hash_alg": "sha-256",
-  "risk_signals_integrity": "sha256-JepMjMaDx2fXLtOUaTi2bk+QaurXMl3jBG5iCDUDOkA="
-}
-```
-
-The JWE protected header (decoded) is:
-
-```json
-{ "alg": "ECDH-ES", "enc": "A256GCM", "kid": "issuer-enc-1" }
-```
-
-The integrity value is computed over the JWE compact string, so an Authorizing Party without the issuer decryption key can still check it (Section 6.1).
-
-### A.6 Issuer Encryption Key and Trigger (Metadata)
-
-A `transaction_data_types` entry requiring encryption, with the issuer encryption key published as a JWK Set in the signed credential metadata (per [PaSO Proof Metadata]):
+A `transaction_data_types` entry that references a profile, with the risk signals encryption key that the Attestation Provider publishes for its Authorizing Party in the signed credential metadata (per [PaSO Proof Metadata], Section 7.3):
 
 ```json
 {
   "transaction_data_types": {
     "urn:paso:sca:global:payment:1": {
-      "risk_signal_profiles": ["urn:paso:risk-profile:com.example:baseline:1"],
-      "encrypted": true
+      "risk_signal_profiles": ["urn:paso:risk-profile:com.example:baseline:1"]
     }
   },
   "risk_signals_encryption_keys": {
@@ -504,16 +525,18 @@ A `transaction_data_types` entry requiring encryption, with the issuer encryptio
       {
         "kty": "EC",
         "crv": "P-256",
-        "x": "f83OJ3D2xF1Bg8vub9tLe1gHMzV76e8Tus9uPHvRVEU",
-        "y": "x_FEzRu9m36HLN_tue659LNpXW6pCyStikYjKIWI5a0",
+        "x": "weNJy2HscCSM6AEDTDg04biOvhFhyyWvOHQfeF_PxMQ",
+        "y": "e8lnCO-AlStT-NJVX-crhB7QRYhiix03illJOVAOyck",
         "use": "enc",
-        "kid": "issuer-enc-1",
+        "kid": "rs-enc-1",
         "alg": "ECDH-ES"
       }
     ]
   }
 }
 ```
+
+The entry carries no `encrypted` flag. The risk signals are always encrypted (Section 7.2).
 
 ### A.7 Profile Reference and Resolution
 
@@ -544,4 +567,4 @@ A transaction data type referencing both profiles, as in A.4, resolves to:
 | `urn:paso:risk:global:device_motion:1` | `true`     | —         | baseline profile                                    |
 | `urn:paso:risk:global:device_basics:1` | `true`     | —         | both profiles                                       |
 
-Neither profile sets `encrypted`, so the Authorizing Party verifies every resolved signal directly. Had either profile set `encrypted` to `true`, those checks would move to the holder of the issuer decryption key per Section 6.1.
+The Authorizing Party decrypts the container (Section 6.1) and verifies each resolved signal against this table.

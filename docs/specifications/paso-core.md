@@ -46,7 +46,7 @@ The following roles participate in PaSO transactions:
 - **Attestation Provider**: Defined as the Credential Issuer in [OID4VCI]. Issues PaSO Credentials into the Wallet.
 - **Wallet**: Defined as the Wallet in [OID4VP]. Stores PaSO Credentials, processes transaction data, and produces the holder binding proof.
 - **Relying Party**: Defined as the Verifier in [OID4VP]. Sends presentation requests containing transaction data and receives the verifiable presentation.
-- **Authorizing Party**: The party that ultimately authorizes the transaction. It receives the proof package from the Relying Party and verifies it in conjunction with the original presentation request. The Authorizing Party has a trust relationship with the Attestation Provider and the Relying Party.
+- **Authorizing Party**: The party that ultimately authorizes the transaction. It receives the proof package from the Relying Party and verifies it ([PaSO Proof Verify]). The proof package contains the PaSO presentation and only what is needed to verify it; the Authorizing Party does not receive the presentation request or the presentations of other credentials. The Authorizing Party has a trust relationship with the Attestation Provider and the Relying Party.
 
 ## 3 Flows
 
@@ -159,10 +159,11 @@ The Wallet **SHALL** include the following claims in every PaSO Credential prese
 | `transaction_data_hash`     | yes         | Hash, computed with `transaction_data_hash_alg`, of the `transaction_data` entry selected for the PaSO Credential, taken over its base64url-encoded string exactly as it appears in the `transaction_data` request parameter. No base64url decoding is performed before hashing.                                                                                                                                                      |
 | `transaction_data_hash_alg` | yes         | Hash algorithm identifier, a "Hash Name String" from the IANA "Named Information Hash Algorithm" registry. **SHALL** be `sha-256`, unless the applicable Transaction Data Type Rulebook names another algorithm.                                                                                                                                                                                                |
 | `metadata_integrity`        | yes         | The [W3C.SRI] integrity value of the signed credential metadata JWT (per [PaSO Proof Metadata]) relied on during this presentation: the JWT that lists the transaction data type and, in dynamic rendering, is used to display the transaction data, or, where ad-hoc metadata was used, the JWT that authorised the Relying Party to supply it per [PaSO Proof Metadata] Section 5.4. |
-| `request_integrity`         | yes         | The [W3C.SRI] integrity value of the signed [OID4VP] Authorization Request ([JAR] Request Object) as received by the Wallet, computed over the compact-serialised JWT string.                                                                 |
 | `risk_signals_integrity`    | conditional | The [W3C.SRI] integrity value of the risk signals container that the Wallet sends as the `risk_signals` Authorization Response parameter, computed over the parameter value exactly as transmitted, per [PaSO Risk Signals] Section 5. **REQUIRED** when the signal set resolved for the matched transaction data type contains one or more required signals, per [PaSO Risk Signals] Section 4.1; absent otherwise. The risk signals themselves are not part of the holder binding proof, so the Authorizing Party can delete them after its risk assessment ([PaSO Risk Signals] Section 6.2). Signal types are defined by [PaSO Risk Signal Registry]. |
 
 The authentication methods used to release the transaction, and the `response_mode` of the Authorization Request, are not claims of this section. They are risk signal types defined by [PaSO Risk Signal Registry] and are carried in the risk signals container ([PaSO Risk Signals] Section 5) when the risk signal set in force requires them. Strong Customer Authentication is established by holder binding per Section 4.2. The authentication-methods signal is a Wallet observation like any other risk signal: its presence does not establish Strong Customer Authentication, and its absence does not negate it.
+
+The holder binding proof does not bind the Authorization Request as a whole. The Relying Party, the session and the transaction data are bound by the standard claims of the format-specific proof structure (`aud` and `nonce`, or the SessionTranscript) and by `transaction_data_hash`. The proof can therefore be verified without the request and without the presentations of other credentials ([PaSO Proof Verify] Section 2).
 
 These claims are PaSO's representation of the transaction data in the presentation, which [OID4VP] Section 8.4 leaves to the transaction data type. PaSO does not use the `transaction_data_hashes` and `transaction_data_hashes_alg` parameters of [OID4VP] Appendix B.3.3.1.
 
@@ -172,7 +173,7 @@ For PaSO Credentials in [SD-JWT-VC] format, the Wallet **SHALL** include a Key B
 
 ### 6.3 mdoc Profile
 
-For PaSO Credentials in [mdoc] format, the Wallet **SHALL** include device authentication. The SCA response claims **SHALL** be included as device-signed data elements in the `DeviceNameSpaces` structure under the namespace `urn:paso:sca:1`.
+For PaSO Credentials in [mdoc] format, the Wallet **SHALL** include device authentication using a device signature (`deviceSignature`). It **SHALL NOT** use a device MAC (`deviceMac`): a MAC keyed to the Relying Party cannot be verified by the Authorizing Party. The SCA response claims **SHALL** be included as device-signed data elements in the `DeviceNameSpaces` structure under the namespace `urn:paso:sca:1`.
 
 | Data element                | CBOR type     |
 |-----------------------------|---------------|
@@ -181,7 +182,6 @@ For PaSO Credentials in [mdoc] format, the Wallet **SHALL** include device authe
 | `transaction_data_hash`     | bstr          |
 | `transaction_data_hash_alg` | tstr          |
 | `metadata_integrity`        | tstr          |
-| `request_integrity`         | tstr          |
 | `risk_signals_integrity`    | tstr          |
 
 ## 7 Transaction Data Processing
@@ -369,7 +369,6 @@ This example assumes a risk signal profile requiring the `response_mode` and aut
   "transaction_data_hash": "OJcnQQByvV1iTYxiQQQx4dact-TNnSG-Ku_cs_6g55Q",
   "transaction_data_hash_alg": "sha-256",
   "metadata_integrity": "sha256-K3L5x7nMqYdP2fR8vQwJ1bHgT9sUcA4eZpXo6yD0mEk=",
-  "request_integrity": "sha256-7Hn3B4x9f2kLmNpQrStUvWxYz0123456789abcdefg=",
   "risk_signals_integrity": "sha256-sPbLRQD9oJm6FKhiqemPry6b8xl6u1hL77P7EzQBfsI="
 }
 ```
@@ -396,7 +395,6 @@ CBOR diagnostic notation:
   "transaction_data_hash" : h'3897274100F2BD5D624D8C624104310431E75C76EF...',
   "transaction_data_hash_alg" : "sha-256",
   "metadata_integrity" : "sha256-K3L5x7nMqYdP2fR8vQwJ1bHgT9sUcA4eZpXo6yD0mEk=",
-  "request_integrity" : "sha256-7Hn3B4x9f2kLmNpQrStUvWxYz0123456789abcdefg=",
   "risk_signals_integrity" : "sha256-x2zKEDun5ldiJyMXeevj346Ou2xqsBRAPolaM3dACLo="
 }
 ```

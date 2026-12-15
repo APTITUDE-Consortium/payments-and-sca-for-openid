@@ -2,7 +2,7 @@
 
 ## Abstract
 
-This document defines an extensible framework for **risk signals** in PaSO: device, environment, and behavioral observations that a Wallet collects and carries to the Authorizing Party as part of a transaction. It specifies a signal envelope, a naming scheme, risk signal profiles as the unit by which signal sets are agreed and referenced, how collection is triggered, how signals are transported next to the presentation and bound to the holder binding proof by an integrity value, and how the Authorizing Party verifies them. Signal types themselves are defined by [PaSO Risk Signal Registry]. Risk signals are Wallet self-asserted and factual; PaSO standardises their structure and carriage but never mandates a risk decision.
+This document defines an extensible framework for **risk signals** in PaSO: device, environment, and behavioral observations that a Wallet collects and carries to the Authorizing Party as part of a transaction. It specifies a signal envelope, a naming scheme, risk signal profiles as the unit by which signal sets are agreed and referenced, how collection is triggered, how signals are transported next to the presentation and bound to the holder binding proof by an integrity value, encrypted so that only the Authorizing Party can read them, and how the Authorizing Party verifies them. Signal types themselves are defined by [PaSO Risk Signal Registry]. Risk signals are Wallet self-asserted and factual; PaSO standardises their structure and carriage but never mandates a risk decision.
 
 ## 1 Introduction
 
@@ -100,7 +100,6 @@ A risk signal profile **SHALL** define:
 |---------------|---------------------|----------------------------------------------------------------------------------------------------------------|
 | `profile`     | yes                 | The profile URN (Section 3.2).                                                                                 |
 | `description` | no                  | A human-readable statement of the profile's purpose.                                                           |
-| `encrypted`   | no, default `false` | When `true`, encryption per Section 7 is required for every transaction data type that references this profile. |
 | `signals`     | yes                 | An array of profile entries per Section 3.4. **SHALL** contain at least one entry.                             |
 
 A profile **SHALL** publish its contents in a form an implementer can transcribe without ambiguity; a table of `type`, `required`, and `max_age` is sufficient.
@@ -136,7 +135,7 @@ The effective signal set is determined by the referenced profiles alone. Neither
 
 A Wallet that does not implement the rulebook relies on the signed credential metadata, which the Attestation Provider keeps consistent with the rulebook per [PaSO Core] Section 5.5. When resolving the effective signal set for verification (Section 6), the Authorizing Party **SHALL** include the profiles that the rulebook references, regardless of what the Wallet implements.
 
-For an entry with ad-hoc metadata, encryption is required where a profile referenced through `adhoc_risk_signal_profiles` requires it (Section 7.2), and the issuer encryption key is obtained from the signed credential metadata per Section 7.3.
+For an entry with ad-hoc metadata, the risk signals encryption key is obtained from the signed credential metadata per Section 7.3.
 
 ### 4.2 Wallet Processing
 
@@ -154,30 +153,28 @@ The Authorizing Party applies the same bound against its own reference instant, 
 
 The Wallet **SHALL** carry risk signals in a **risk signals container** transmitted next to the presentation, and **SHALL** bind the container to the holder binding proof by an integrity value:
 
-- **`risk_signals`**: an Authorization Response parameter per [OID4VP] Section 8.1, placed next to `vp_token`, whose value is the risk signals container: a string that encodes the array of signal envelopes (Section 2.2) as defined for the credential format in Sections 5.1 and 5.2. Where the response is encrypted ([OID4VP] Section 8.3), it is a top-level member of the encrypted payload, like `vp_token`. Over the Digital Credentials API, it is a member of the `data` object ([OID4VP] Appendix A.4).
+- **`risk_signals`**: an Authorization Response parameter per [OID4VP] Section 8.1, placed next to `vp_token`, whose value is the risk signals container: the encrypted structure of Section 7.5, which encrypts the array of signal envelopes (Section 2.2) serialised as defined for the credential format in Sections 5.1 and 5.2. Where the response is encrypted ([OID4VP] Section 8.3), it is a top-level member of the encrypted payload, like `vp_token`. Over the Digital Credentials API, it is a member of the `data` object ([OID4VP] Appendix A.4).
 - **`risk_signals_integrity`**: an SCA response claim defined by [PaSO Core] Section 6.1, whose value is the [W3C.SRI] integrity value of the risk signals container, computed over the `risk_signals` parameter value exactly as transmitted. No decoding is performed before hashing.
 
 The parameter and the claim are **REQUIRED** when the matched transaction data type has one or more required risk signals. The Wallet **MAY** include them when it reports only optional signals. Either both are present or neither is. A response carries at most one container, because it carries exactly one PaSO presentation ([PaSO Core] Section 7.4.1).
 
-The Wallet **SHALL** build the envelope array, encrypt it where required (Section 7), encode it as the container per Section 5.1 or 5.2, compute `risk_signals_integrity` over the container, and only then produce the holder binding proof signature.
+The Wallet **SHALL** build the envelope array, serialise it per Section 5.1 or 5.2, encrypt it per Section 7, compute `risk_signals_integrity` over the resulting container, and only then produce the holder binding proof signature.
 
 Because `risk_signals_integrity` is part of the holder binding proof, it is covered by the same signature and dynamic-linking guarantee as the other SCA response claims, and through it so is the container. The container itself is not part of the presentation, so it can be deleted without affecting the verifiability of the presentation (Section 6.2).
 
-When encryption is required for the matched transaction data type (Section 7), the container encodes the encrypted structure defined in Section 7.5 instead of the plaintext array.
-
 ### 5.1 SD-JWT-VC Profile
 
-For PaSO Credentials in [SD-JWT-VC] format, the risk signals container **SHALL** be the base64url encoding, without padding, of the UTF-8 JSON serialisation of the array of envelopes, and `risk_signals_integrity` **SHALL** be included as a top-level claim in the Key Binding JWT payload, alongside the other SCA response claims.
+For PaSO Credentials in [SD-JWT-VC] format, the plaintext encrypted into the risk signals container **SHALL** be the UTF-8 JSON serialisation of the array of envelopes, and `risk_signals_integrity` **SHALL** be included as a top-level claim in the Key Binding JWT payload, alongside the other SCA response claims.
 
 ### 5.2 mdoc Profile
 
-For PaSO Credentials in [mdoc] format, the risk signals container **SHALL** be the base64url encoding, without padding, of the CBOR encoding of the array of envelope maps, and `risk_signals_integrity` **SHALL** be included as a device-signed data element under the namespace `urn:paso:sca:1`.
+For PaSO Credentials in [mdoc] format, the plaintext encrypted into the risk signals container **SHALL** be the CBOR encoding of the array of envelope maps, and `risk_signals_integrity` **SHALL** be included as a device-signed data element under the namespace `urn:paso:sca:1`.
 
 | Data element             | CBOR type |
 |--------------------------|-----------|
 | `risk_signals_integrity` | tstr      |
 
-In the container, each envelope is encoded as a CBOR map in which `type`, `collected_at`, and `status` are `tstr`.
+In the plaintext, each envelope is encoded as a CBOR map in which `type`, `collected_at`, and `status` are `tstr`.
 
 The encoding of `value` follows its shape, as defined for that signal type by [PaSO Risk Signal Registry] or another catalogue:
 
@@ -190,11 +187,11 @@ The encoding of `value` follows its shape, as defined for that signal type by [P
 
 ## 6 Verification
 
-The Authorizing Party **SHALL** perform the following checks on receipt of the proof package, in addition to those in [PaSO Proof Verify], after the SCA response claims verification. When the risk signals are encrypted (Section 7), check 1 applies to the container as received, checks 2 to 4 apply to the decrypted array, and verification responsibilities are split as defined in Section 6.1.
+The Authorizing Party **SHALL** perform the following checks on receipt of the proof package, in addition to those in [PaSO Proof Verify], after the SCA response claims verification. Check 1 applies to the container as received. The Authorizing Party then decrypts the container per Section 6.1, and checks 2 to 4 apply to the decrypted array.
 
-1. **Container integrity.** If the holder binding proof carries `risk_signals_integrity`, verify that a `risk_signals` value was received and that its [W3C.SRI] integrity value, computed over the value exactly as received, equals `risk_signals_integrity`. If the value is missing or does not match, or if a `risk_signals` value was received without the claim, the Authorizing Party **SHALL** reject the transaction. The following checks apply to the array decoded from the container.
+1. **Container integrity.** If the holder binding proof carries `risk_signals_integrity`, verify that a `risk_signals` value was received and that its [W3C.SRI] integrity value, computed over the value exactly as received, equals `risk_signals_integrity`. If the value is missing or does not match, or if a `risk_signals` value was received without the claim, the Authorizing Party **SHALL** reject the transaction. The following checks apply to the array decrypted from the container (Section 6.1).
 
-2. **Presence of required signals.** Resolve the effective signal set for the matched transaction data type per Section 4.1. For every required signal, verify that an envelope with the matching `type` is present in the decoded array, with any `status`. If a required signal's envelope is missing, the Authorizing Party **SHALL** reject the transaction. The absence of a signal that did not resolve as required **SHALL NOT** be treated as a failure.
+2. **Presence of required signals.** Resolve the effective signal set for the matched transaction data type per Section 4.1. For every required signal, verify that an envelope with the matching `type` is present in the decrypted array, with any `status`. If a required signal's envelope is missing, the Authorizing Party **SHALL** reject the transaction. The absence of a signal that did not resolve as required **SHALL NOT** be treated as a failure.
 
 3. **Envelope well-formedness.** For each envelope, verify that `type` has the `urn:paso:risk:` prefix, `collected_at` is a valid [ISO8601] timestamp, `status` is one of `ok`, `unsupported`, `unavailable`, or `denied`, and `value` is present if and only if `status` is `ok`. When `value` is present, verify it conforms to the schema for the signal type. If any envelope is malformed, the Authorizing Party **SHALL** reject the transaction.
 
@@ -204,63 +201,53 @@ The Authorizing Party **SHALL** perform the following checks on receipt of the p
 
 Envelopes for signal types the Authorizing Party does not recognise, and optional signals, **MAY** be ignored.
 
-### 6.1 Encrypted Risk Signals
+### 6.1 Decryption
 
-When encryption is required for the matched transaction data type (Section 7.2), verification is split between the Authorizing Party and the holder of the issuer decryption key.
+After check 1, the Authorizing Party **SHALL** verify that the container is an encrypted structure (Section 7.5) and **SHALL** reject a plaintext container (Section 7.7).
 
-The Authorizing Party, without access to the plaintext, **SHALL**:
+The Authorizing Party **SHALL** decrypt the container with the private key of the risk signals encryption key identified by the encrypted structure's key identifier (Section 7.3). If it holds no such key, or decryption fails, the Authorizing Party **SHALL** reject the transaction. Checks 2 to 4 of Section 6 apply to the decrypted array.
 
-1. verify container integrity (Section 6, check 1); through `risk_signals_integrity`, the holder binding proof signature covers the encrypted container and binds it to the transaction; and
-2. verify that the container is an encrypted structure (Section 7.5). If encryption was required but the container is plaintext, the Authorizing Party **SHALL** reject the transaction.
-
-The holder of the issuer decryption key — the issuer, which in a first-party flow ([PaSO Core] Section 3) is the Authorizing Party — **SHALL**:
-
-1. decrypt the container using the private key referenced by the encrypted structure's key identifier; and
-2. perform the checks of Section 6 (presence of required signals, envelope well-formedness, freshness) on the decrypted array.
-
-How the container reaches the issuer in a third-party flow where the Authorizing Party is not the issuer, and the channel between them, are out of scope for this module.
+Through `risk_signals_integrity`, the holder binding proof signature covers the ciphertext and binds it to the transaction.
 
 ### 6.2 Retention
 
 The Authorizing Party **MAY** delete the risk signals container once it has completed the checks of Section 6 and its risk assessment. The proof package ([PaSO Proof Verify] Section 2) remains verifiable, because the holder binding proof signs only `risk_signals_integrity`, the container travels beside the proof package rather than under the Relying Party's signature, and the retained value records which container was evaluated. When the Authorizing Party later re-verifies a proof package whose container it has deleted, the checks of Section 6 are not repeated, and the absence of the container **SHALL NOT** be treated as a failure. How long the container is retained is Authorizing Party policy.
 
-Where the container was not encrypted, a party holding the retained integrity value can confirm a guessed signal set, such as a location, by recomputing it. Encryption (Section 7) prevents this.
+The container is encrypted with a fresh ephemeral key and initialisation vector (Section 7.4), so a party holding only the retained integrity value cannot confirm a guessed signal set, such as a location, by recomputing it.
 
 ## 7 Encryption of Risk Signals
 
 ### 7.1 Overview
 
-For privacy, the risk-signals section **MAY** be required to be encrypted so that a Relying Party forwarding the proof package in a third-party flow ([PaSO Core] Section 3) cannot read the user's device and behavioral data. When encryption is required, the Wallet encrypts the entire array of envelopes to the issuer's public key. Only the holder of the corresponding private key — the issuer, which is or feeds the Authorizing Party — can decrypt and read the signals.
+The Wallet **SHALL** encrypt the risk signals so that only the Authorizing Party can read them. A Relying Party forwarding the proof package in a third-party flow ([PaSO Core] Section 3) cannot read the user's device and behavioral data, and a party holding only the retained integrity value learns nothing about it. The Wallet encrypts the entire array of envelopes to a risk signals encryption key that the Attestation Provider publishes for the Authorizing Party (Section 7.3).
 
-### 7.2 Encryption Trigger
+### 7.2 Encryption Requirement
 
-Encryption is **required** for a transaction data type when **any** of the following mandates it:
-
-1. the applicable Transaction Data Type Rulebook, where the Wallet implements it ([PaSO Core] Section 5.5),
-2. the issuer's credential metadata, via the `encrypted` flag on the `transaction_data_types` entry (per [PaSO Proof Metadata]), or
-3. any risk signal profile referenced for the transaction data type, via its `encrypted` member (Section 3.3).
-
-If any source requires encryption, the Wallet **SHALL** encrypt. When determining whether encryption was required (Sections 6.1 and 7.7), the Authorizing Party **SHALL** apply item 1, and item 3 for every profile the rulebook references, regardless of what the Wallet implements. Encryption applies to the entire array of envelopes for that transaction data type; individual signals are not encrypted separately.
+Whenever the Wallet sends the `risk_signals` parameter, it **SHALL** encrypt the array of envelopes per this section. No Transaction Data Type Rulebook, credential metadata member, or risk signal profile can relax this requirement. A member that purports to configure encryption, such as an `encrypted` member of a profile or of a `transaction_data_types` entry, is an unrecognised parameter and is ignored. Encryption applies to the entire array of envelopes; individual signals are not encrypted separately.
 
 ### 7.3 Encryption Key
 
-The Wallet **SHALL** obtain the issuer encryption key from the credential's signed credential metadata JWT, which is the authoritative source for a PaSO Credential's metadata (per [PaSO Proof Metadata] Section 3). For PaSO Credentials in [SD-JWT-VC] format, the Wallet **MAY** obtain the key from integrity-verified [SD-JWT-VC] Type Metadata as an equal-integrity alternative, mirroring the display relaxation in [PaSO Proof Metadata] Section 9. A key that is not integrity-verified **SHALL** be treated as absent.
+The Wallet **SHALL** obtain the risk signals encryption key from the credential's signed credential metadata JWT, which is the authoritative source for a PaSO Credential's metadata (per [PaSO Proof Metadata] Section 3). For PaSO Credentials in [SD-JWT-VC] format, the Wallet **MAY** obtain the key from integrity-verified [SD-JWT-VC] Type Metadata as an equal-integrity alternative, mirroring the display relaxation in [PaSO Proof Metadata] Section 9. A key that is not integrity-verified **SHALL** be treated as absent.
 
-The issuer publishes one or more encryption keys under the `risk_signals_encryption_keys` metadata member, each with a key identifier and its intended key-management algorithm:
+The Attestation Provider publishes one or more risk signals encryption keys under the `risk_signals_encryption_keys` metadata member, each with a key identifier and its intended key-management algorithm:
 
 - For [SD-JWT-VC], as a JWK Set per [RFC7517], each JWK with `use` set to `enc`, a `kid`, and an `alg`.
 - For [mdoc], as one or more `COSE_Key` structures per [RFC9052], each with a key identifier and algorithm.
 
+An Attestation Provider that references a risk signal profile for the credential **SHALL** publish at least one risk signals encryption key. A profile is referenced through `risk_signal_profiles` of any `transaction_data_types` entry, through the Transaction Data Type Rulebook of a published type, or through `adhoc_risk_signal_profiles` (Section 4.1).
+
+The Attestation Provider **SHALL** publish only keys whose private key is held by the Authorizing Party for transactions with this credential: the Attestation Provider itself in a first-party flow ([PaSO Core] Section 3), or the Authorizing Party it designates in a third-party flow. Where transactions with the credential may be authorized by more than one Authorizing Party, each **SHALL** hold the private key of every published key, because the Wallet cannot know which Authorizing Party will receive the proof package.
+
 When multiple keys are published, the Wallet **SHALL** select one and reference its key identifier in the encrypted structure's header.
 
-If encryption is required and no integrity-verified issuer encryption key is available, the Wallet **SHALL NOT** send the risk signals in plaintext. The `transaction_data` entry is then not compatible with the credential ([PaSO Core] Section 7.5).
+If no integrity-verified risk signals encryption key is available, the Wallet **SHALL NOT** send the risk signals in plaintext. The `transaction_data` entry is then not compatible with the credential ([PaSO Core] Section 7.5).
 
 ### 7.4 Encryption Procedure
 
 The Wallet **SHALL** encrypt before computing the integrity value and signing ("encrypt, then hash, then sign"):
 
-1. Serialise the plaintext array of envelopes (Section 2.2): as UTF-8 JSON for [SD-JWT-VC], as CBOR per Section 5.2 for [mdoc].
-2. Encrypt it to the selected issuer key, producing a single encrypted structure.
+1. Serialise the plaintext array of envelopes (Section 2.2): as UTF-8 JSON per Section 5.1 for [SD-JWT-VC], as CBOR per Section 5.2 for [mdoc].
+2. Encrypt it to the selected risk signals encryption key, using a fresh ephemeral key and a fresh initialisation vector for every container, producing a single encrypted structure.
 3. Encode the encrypted structure as the risk signals container (Section 7.5) and send it as the `risk_signals` response parameter.
 4. Compute `risk_signals_integrity` over the container (Section 5).
 5. Produce the holder binding proof signature (Key Binding JWT for [SD-JWT-VC], device authentication for [mdoc]) over the proof including `risk_signals_integrity`.
@@ -271,24 +258,24 @@ The holder binding proof signature therefore authenticates the ciphertext throug
 
 #### 7.5.1 SD-JWT-VC
 
-The risk signals container **SHALL** be a [JWE] in compact serialization instead of the encoded array of Section 5.1. The JWE protected header **SHALL** include `alg` (key management), `enc` (content encryption), and `kid` (the selected issuer key).
+The risk signals container **SHALL** be a [JWE] in compact serialization. The JWE protected header **SHALL** include `alg` (key management), `enc` (content encryption), `kid` (the selected risk signals encryption key), and, for `ECDH-ES` key agreement, `epk` (the Wallet's ephemeral public key).
 
 #### 7.5.2 mdoc
 
-The risk signals container **SHALL** be the base64url encoding, without padding, of a `COSE_Encrypt` structure per [RFC9052] instead of the encoded array of Section 5.2. The COSE headers **SHALL** identify the key and the algorithms.
+The risk signals container **SHALL** be the base64url encoding, without padding, of a `COSE_Encrypt_Tagged` structure (CBOR tag 96) per [RFC9052], with one recipient that carries the Wallet's ephemeral public key and the key identifier of the selected risk signals encryption key. The COSE headers **SHALL** identify the key and the algorithms.
 
 ### 7.6 Algorithms
 
-The Wallet and the decryptor **SHALL** support the following baseline:
+The Wallet and the Authorizing Party **SHALL** support the following baseline:
 
 - **[SD-JWT-VC] / JOSE**: `ECDH-ES` key agreement using the `P-256` curve with `A256GCM` content encryption, per [RFC7518].
-- **[mdoc] / COSE**: the equivalent `ECDH-ES` key agreement with `A256GCM` content encryption, per [RFC9052].
+- **[mdoc] / COSE**: `ECDH-ES + HKDF-256` key agreement (COSE algorithm `-25`) using the `P-256` curve, with `A256GCM` content encryption (COSE algorithm `3`), per [RFC9052] and [RFC9053].
 
-Other algorithms **MAY** be used when the published issuer key declares them. The baseline guarantees a common denominator between the Wallet and the decryptor.
+Other algorithms **MAY** be used when the published risk signals encryption key declares them. The baseline guarantees a common denominator between the Wallet and the Authorizing Party.
 
 ### 7.7 Consumer Detection
 
-When encryption is required for the matched transaction data type, the consumer **SHALL** expect the risk signals container to be an encrypted structure — a [JWE] compact serialization ([SD-JWT-VC]) or a base64url-encoded `COSE_Encrypt` ([mdoc]) — rather than the plaintext encoding of Section 5. For [SD-JWT-VC], a JWE compact serialization has five dot-separated segments, while a plaintext container contains no dot. A plaintext container where encryption was required **SHALL** be rejected (Section 6.1).
+The Authorizing Party **SHALL** expect the risk signals container to be an encrypted structure: a [JWE] compact serialization for [SD-JWT-VC], or a base64url-encoded `COSE_Encrypt_Tagged` for [mdoc]. For [SD-JWT-VC], a JWE compact serialization has five dot-separated segments. For [mdoc], the decoded container begins with CBOR tag 96. A container that is not an encrypted structure **SHALL** be rejected (Section 6.1).
 
 ## 8 References
 
@@ -309,6 +296,7 @@ When encryption is required for the matched transaction data type, the consumer 
 | [RFC7517]             | [RFC 7517 — JSON Web Key (JWK)](https://www.rfc-editor.org/rfc/rfc7517.html)                                               |
 | [RFC7518]             | [RFC 7518 — JSON Web Algorithms (JWA)](https://www.rfc-editor.org/rfc/rfc7518.html)                                        |
 | [RFC9052]             | [RFC 9052 — CBOR Object Signing and Encryption (COSE)](https://www.rfc-editor.org/rfc/rfc9052.html)                        |
+| [RFC9053]             | [RFC 9053 — CBOR Object Signing and Encryption (COSE): Initial Algorithms](https://www.rfc-editor.org/rfc/rfc9053.html)    |
 | [ISO8601]             | [ISO 8601 — Date and time format](https://www.iso.org/iso-8601-date-and-time-format.html)                                  |
 
 ## Annex A: Examples

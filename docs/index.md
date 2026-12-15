@@ -58,7 +58,7 @@ PaSO names four roles. Keeping them distinct is important, because in payments t
 - **Attestation Provider** — issues PaSO credentials into the wallet. (This is the credential issuer in OpenID4VCI terms.)
 - **Wallet** — stores PaSO credentials, processes transaction data, displays it to the user, and produces the proof. (This is the wallet in OpenID4VP terms.)
 - **Relying Party** — sends the presentation request containing the transaction data and receives the presentation. (This is the verifier in OpenID4VP terms.)
-- **Authorizing Party** — the party that ultimately verifies the proof and authorizes the transaction. It receives the proof package from the relying party and checks it against the original request. It holds trust relationships with the attestation provider and the relying party.
+- **Authorizing Party** — the party that ultimately verifies the proof and authorizes the transaction. It receives the proof package from the relying party and verifies it on its own, without the original request. It holds trust relationships with the attestation provider and the relying party.
 
 The separation of **Relying Party** from **Authorizing Party** is one of PaSO's defining ideas. It cleanly models the difference between, say, a merchant or merchant-side service that collects the user's consent and the bank or settlement system that actually verifies and acts on it.
 
@@ -102,17 +102,16 @@ When a wallet presents a PaSO credential together with transaction data, it prod
 - a fresh unique identifier for the presentation (which, in an SCA context, serves as the authentication code);
 - an integrity value over the risk signals — Wallet observations such as location, call activity or the authentication methods used — when a risk signal profile requires them; the signals themselves travel next to the presentation, so they can be deleted after the risk assessment;
 - a hash of the exact transaction data the user consented to;
-- an integrity value over the signed request the wallet received;
 - an integrity value over the signed credential metadata relied on — the metadata used to display the transaction or, where a Relying Party supplied ad-hoc metadata, the metadata that authorised it to do so;
 - the locale that was actually shown to the user.
 
-These claims are carried in the format-appropriate structure — a Key Binding JWT for SD-JWT-VC credentials, or device-signed data elements for mdoc credentials.
+These claims are carried in the format-appropriate structure — a Key Binding JWT for SD-JWT-VC credentials, or device-signed data elements for mdoc credentials. The standard parts of that structure bind the relying party and the session: the audience and nonce of the Key Binding JWT, or the session transcript of the mdoc device signature. The proof can therefore be verified without the request and without anything else the relying party asked for.
 
-The intent is that the proof captures not just *that* the user signed, but *what they were shown* and *exactly which request they acted on* — the elements regulation actually cares about.
+The intent is that the proof captures not just *that* the user signed, but *what they were shown*, *for which relying party* and *in which session* — the elements regulation actually cares about.
 
 ### 4.2 The proof package and the Authorizing Party
 
-In a third-party flow, the relying party forwards an unmodified **proof package** — the original signed request plus the wallet's presentation and, when sent, its risk signals — to the authorizing party. The authorizing party then independently re-verifies everything: the request signature and relying-party identity, the credential's validity and revocation status, the holder binding proof, the SCA response claims (re-hashing the transaction data and re-computing the integrity values), and conformance of the payload to the applicable rulebook. PaSO proposes a standard endpoint with a signed, optionally encrypted envelope for this hand-off; a payment scheme may define its own.
+In a third-party flow, the relying party forwards a **proof package** to the authorizing party, signed with the key it uses for its requests. The package is minimal. It contains the PaSO presentation, the transaction data the user approved, and the request parameters that the presentation binds, such as the client identifier and the nonce. The risk signals travel beside it, when sent. When the payment is combined with other credentials, such as a PID or an age attestation, those presentations, the rest of the request and the DCQL query stay with the relying party. The authorizing party is not a relying party for them. The authorizing party then independently re-verifies everything: the relying party's signature and identity, the credential's validity and revocation status, the holder binding proof, the SCA response claims (re-hashing the transaction data and re-computing the integrity values), and conformance of the payload to the applicable rulebook. PaSO proposes a standard endpoint with a signed, optionally encrypted envelope for this hand-off; a payment scheme may define its own.
 
 The key property is **independent re-verifiability**: the authorizing party does not have to trust the relying party's word; it can reconstruct and check the evidence itself.
 
@@ -191,7 +190,7 @@ A simplified end-to-end picture:
 3. **Processing.** The wallet matches the request to a suitable credential, validates the transaction data against the applicable rulebook and the signed metadata, and determines what to display.
 4. **Consent.** The wallet renders the transaction data faithfully in the user's locale and authenticates the user with at least two independent factors.
 5. **Proof.** The wallet produces a holder binding proof that binds the user's consent to the exact transaction, request, and metadata, and returns the presentation.
-6. **Verification.** The relying party forwards the unmodified proof package to the authorizing party, which independently re-verifies everything and authorizes (or rejects) the transaction.
+6. **Verification.** The relying party signs the proof package, which contains only the PaSO presentation and what is needed to verify it, and forwards it to the authorizing party, which independently re-verifies everything and authorizes (or rejects) the transaction.
 7. **Record.** The wallet logs the request, presentation, metadata, and resolved resources, so the transaction can be replayed and audited later.
 
 ### 7.1 First-party flow
@@ -212,7 +211,7 @@ sequenceDiagram
     wallet ->> user: Render transaction data for consent
     user ->> user: Review amount and payee
     user ->> wallet: Authenticate (two independent factors)
-    wallet ->> wallet: Produce holder binding proof (transaction_data hash, request integrity, risk signals integrity, jti)
+    wallet ->> wallet: Produce holder binding proof (transaction_data hash, risk signals integrity, jti)
     wallet -->> rp: OpenID4VP response (vp_token, risk_signals)
     deactivate wallet
     rp ->> rp: Verify proof against original request (re-hash, integrity, risk signals, replay check)
@@ -223,7 +222,7 @@ sequenceDiagram
 
 ### 7.2 Third-party flow
 
-In the third-party flow, the Relying Party is distinct from the Authorizing Party and Attestation Provider. A relying party — for example, a merchant or a merchant-side service — collects the user's consent, then forwards the unmodified proof package (the original signed request plus the wallet's presentation and, when sent, its risk signals) to the authorizing party, which holds the trust relationship and ultimately verifies and authorizes the transaction. PaSO proposes a standard ingestion endpoint with a signed, optionally encrypted envelope for this hand-off; a payment scheme may define its own. Either way, the authorizing party independently re-verifies the evidence rather than trusting the relying party's word.
+In the third-party flow, the Relying Party is distinct from the Authorizing Party and Attestation Provider. A relying party — for example, a merchant or a merchant-side service — collects the user's consent, then signs and forwards the proof package (the PaSO presentation, the approved transaction data and the request parameters the presentation binds, plus, when sent, the risk signals) to the authorizing party, which holds the trust relationship and ultimately verifies and authorizes the transaction. PaSO proposes a standard ingestion endpoint with a signed, optionally encrypted envelope for this hand-off; a payment scheme may define its own. Either way, the authorizing party independently re-verifies the evidence rather than trusting the relying party's word.
 
 ```mermaid
 sequenceDiagram
@@ -240,17 +239,17 @@ sequenceDiagram
     wallet ->> user: Render transaction data for consent
     user ->> user: Review amount and payee
     user ->> wallet: Authenticate (two independent factors)
-    wallet ->> wallet: Produce holder binding proof (transaction_data hash, request integrity, risk signals integrity, jti)
+    wallet ->> wallet: Produce holder binding proof (transaction_data hash, risk signals integrity, jti)
     wallet -->> rp: OpenID4VP response (vp_token, risk_signals)
     deactivate wallet
-    Note over rp,ap: Proof package forwarded (signed request + vp_token + risk_signals), signed, optionally encrypted
+    Note over rp,ap: Proof package signed by the relying party (PaSO presentation + matched transaction_data + client_id, nonce), risk_signals beside it, optionally encrypted
     rp ->> ap: Forward proof package
-    ap ->> ap: Verify proof against original request (re-hash, integrity, risk signals, replay check, payload vs rulebook)
+    ap ->> ap: Verify proof package (relying party signature, re-hash, integrity, risk signals, replay check, payload vs rulebook)
     ap -->> rp: Transaction result
     rp -->> user: Result
 ```
 
-**The role of payment schemes.** In the third-party flow the relying party (for example, a merchant or its payment service provider) is generally not in a direct trust or contractual relationship with the user's bank. Something has to carry the proof package from the relying party to the issuing bank that will authorize and settle the transaction — and to define how that bank should interpret and process it. This is the role of a **payment scheme**. The scheme provides the rails between the merchant side and the issuing side: it transports the proof package (the signed request plus the wallet's presentation) to the issuing bank acting as Authorizing Party, and it specifies how the bank evaluates the evidence and returns a result that the merchant side can act on. In PaSO terms, the scheme is the mechanism that realises the hand-off shown above as "forward proof package": PaSO defines the package contents and the verification procedure and proposes a standard ingestion endpoint, while a payment scheme (or another agreed forwarding mechanism named by the applicable Transaction Data Type Rulebook) governs how the package travels across organisational boundaries and how settlement follows. This is also why a PaSO Credential used in this flow must carry the information the scheme and the issuing bank need — such as which Authorizing Party and which payment network are responsible — so the relying party knows where to send the proof and the bank can correlate and settle it. Unlike the first-party flow, the third-party flow is not mandated by regulation; it is an opportunity to use the wallet's capabilities to enhance existing payment and checkout journeys.
+**The role of payment schemes.** In the third-party flow the relying party (for example, a merchant or its payment service provider) is generally not in a direct trust or contractual relationship with the user's bank. Something has to carry the proof package from the relying party to the issuing bank that will authorize and settle the transaction — and to define how that bank should interpret and process it. This is the role of a **payment scheme**. The scheme provides the rails between the merchant side and the issuing side: it transports the proof package (the PaSO presentation and the transaction data it binds, signed by the relying party) to the issuing bank acting as Authorizing Party, and it specifies how the bank evaluates the evidence and returns a result that the merchant side can act on. In PaSO terms, the scheme is the mechanism that realises the hand-off shown above as "forward proof package": PaSO defines the package contents and the verification procedure and proposes a standard ingestion endpoint, while a payment scheme (or another agreed forwarding mechanism named by the applicable Transaction Data Type Rulebook) governs how the package travels across organisational boundaries and how settlement follows. This is also why a PaSO Credential used in this flow must carry the information the scheme and the issuing bank need — such as which Authorizing Party and which payment network are responsible — so the relying party knows where to send the proof and the bank can correlate and settle it. Unlike the first-party flow, the third-party flow is not mandated by regulation; it is an opportunity to use the wallet's capabilities to enhance existing payment and checkout journeys.
 
 ## 8 Design principles, in summary
 
@@ -307,7 +306,7 @@ PaSO is technology that helps a payment service provider *implement* these requi
 
 **Requirement.** PSD2 places the burden on the payment service provider to prove that a transaction was authenticated (e.g. PSD2 Articles 72 and 97). This makes after-the-fact evidence essential, and the EBA Opinion's emphasis on well-defined, independent elements is only useful if their use can later be demonstrated.
 
-**How PaSO helps.** PaSO is built around independently re-verifiable, replayable evidence. The proof package lets the authorizing party reconstruct and re-check every element — request signature, credential validity and revocation, holder binding proof, the dynamic-linking hash, the integrity values, the risk signals, and the displayed locale. Risk signals are bound to the proof only by an integrity value, so the authorizing party can delete this personal data after its risk assessment while the rest of the evidence stays verifiable. The logging module has the wallet retain the request, the presentation, the signed metadata, and any resolved resources, so a past transaction can be replayed exactly as it occurred. Together these provide the kind of evidence a provider needs to discharge its burden of proof in a dispute.
+**How PaSO helps.** PaSO is built around independently re-verifiable, replayable evidence. The proof package lets the authorizing party reconstruct and re-check every element — the relying party's signature, credential validity and revocation, holder binding proof, the dynamic-linking hash, the integrity values, the risk signals, and the displayed locale. Risk signals are bound to the proof only by an integrity value, so the authorizing party can delete this personal data after its risk assessment while the rest of the evidence stays verifiable. The logging module has the wallet retain the request, the presentation, the signed metadata, and any resolved resources, so a past transaction can be replayed exactly as it occurred. Together these provide the kind of evidence a provider needs to discharge its burden of proof in a dispute.
 
 ### 9.7 Summary mapping
 

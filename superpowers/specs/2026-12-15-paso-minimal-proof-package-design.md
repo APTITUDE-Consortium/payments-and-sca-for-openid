@@ -93,7 +93,7 @@ The envelope payload becomes `{ "proof_package": "<JWT>", "risk_signals": "…" 
 ## Changes
 
 1. **`paso-proof-verify.md`**: Abstract, §1.1; §2 rewritten (2.1 contents, 2.2 proof package JWT); §3 steps 1, 3, 4, 6; §4.1, §4.2, §4.3 (payload, envelope `typ`); new Annex A (proof package for Core A.5); references (RFC 7638).
-2. **`paso-core.md`**: §1.4 terminology and §2 Authorizing Party; §6.1 row; §6.3 table and `deviceSignature`; A.2 and A.3 examples.
+2. **`paso-core.md`**: §2 Authorizing Party (the §1.4 terminology row still holds and is unchanged); §6.1 row and the paragraph below it; §6.3 table and `deviceSignature`; A.2 and A.3 examples.
 3. **`paso-proof-risk-signals.md`**: §6.2 refers to the risk signals container forwarded beside the proof package.
 4. **`paso-proof-risk-signal-registry.md`** (found while drafting): §2.7 no longer says the Authorizing Party checks `response_mode` against the request.
 5. **`paso-proof-metadata.md`** (found while drafting): §5.4 says ad-hoc metadata is covered by `transaction_data_hash` alone.

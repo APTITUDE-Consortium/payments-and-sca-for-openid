@@ -161,9 +161,9 @@ The Wallet **SHALL** include the following claims in every PaSO Credential prese
 | `metadata_integrity`        | yes         | The [W3C.SRI] integrity value of the signed credential metadata JWT (per [PaSO Proof Metadata]) relied on during this presentation: the JWT that lists the transaction data type and, in dynamic rendering, is used to display the transaction data, or, where ad-hoc metadata was used, the JWT that authorised the Relying Party to supply it per [PaSO Proof Metadata] Section 5.4. |
 | `request_integrity`         | yes         | The [W3C.SRI] integrity value of the signed [OID4VP] Authorization Request ([JAR] Request Object) as received by the Wallet, computed over the compact-serialised JWT string.                                                                 |
 | `wallet_instance_version`   | yes         | Version identifier of the Wallet application that authorized the transaction.                                                                                                                                                                 |
-| `risk_signals`              | conditional | An array of risk-signal envelopes per [PaSO Risk Signals]. **REQUIRED** when the signal set resolved for the matched transaction data type contains one or more required signals, per [PaSO Risk Signals] Section 4.1; absent otherwise. Signal types are defined by [PaSO Risk Signal Registry]. When encryption is required for the transaction data type, this value is an encrypted structure per [PaSO Risk Signals] instead of a plaintext array. |
+| `risk_signals_integrity`    | conditional | The [W3C.SRI] integrity value of the risk signals container that the Wallet sends as the `risk_signals` Authorization Response parameter, computed over the parameter value exactly as transmitted, per [PaSO Risk Signals] Section 5. **REQUIRED** when the signal set resolved for the matched transaction data type contains one or more required signals, per [PaSO Risk Signals] Section 4.1; absent otherwise. The risk signals themselves are not part of the holder binding proof, so the Authorizing Party can delete them after its risk assessment ([PaSO Risk Signals] Section 6.2). Signal types are defined by [PaSO Risk Signal Registry]. |
 
-The authentication methods used to release the transaction, and the `response_mode` of the Authorization Request, are not claims of this section. They are risk signal types defined by [PaSO Risk Signal Registry] and are carried inside `risk_signals` when the risk signal set in force requires them. Strong Customer Authentication is established by holder binding per Section 4.2. The authentication-methods signal is a Wallet observation like any other risk signal: its presence does not establish Strong Customer Authentication, and its absence does not negate it.
+The authentication methods used to release the transaction, and the `response_mode` of the Authorization Request, are not claims of this section. They are risk signal types defined by [PaSO Risk Signal Registry] and are carried in the risk signals container ([PaSO Risk Signals] Section 5) when the risk signal set in force requires them. Strong Customer Authentication is established by holder binding per Section 4.2. The authentication-methods signal is a Wallet observation like any other risk signal: its presence does not establish Strong Customer Authentication, and its absence does not negate it.
 
 These claims are PaSO's representation of the transaction data in the presentation, which [OID4VP] Section 8.4 leaves to the transaction data type. PaSO does not use the `transaction_data_hashes` and `transaction_data_hashes_alg` parameters of [OID4VP] Appendix B.3.3.1.
 
@@ -184,7 +184,7 @@ For PaSO Credentials in [mdoc] format, the Wallet **SHALL** include device authe
 | `metadata_integrity`        | tstr          |
 | `request_integrity`         | tstr          |
 | `wallet_instance_version`   | tstr          |
-| `risk_signals`              | array of maps |
+| `risk_signals_integrity`    | tstr          |
 
 ## 7 Transaction Data Processing
 
@@ -358,7 +358,7 @@ An [OID4VP] presentation request with PaSO transaction data. The `transaction_da
 
 ### A.2 KB-JWT Payload (SD-JWT-VC)
 
-This example assumes a risk signal profile requiring the `response_mode` and authentication-methods signals is in force; absent such a profile the `risk_signals` claim would be absent.
+This example assumes a risk signal profile requiring the `response_mode` and authentication-methods signals is in force; absent such a profile, the `risk_signals_integrity` claim and the `risk_signals` response parameter would both be absent.
 
 ```json
 {
@@ -373,22 +373,20 @@ This example assumes a risk signal profile requiring the `response_mode` and aut
   "metadata_integrity": "sha256-K3L5x7nMqYdP2fR8vQwJ1bHgT9sUcA4eZpXo6yD0mEk=",
   "request_integrity": "sha256-7Hn3B4x9f2kLmNpQrStUvWxYz0123456789abcdefg=",
   "wallet_instance_version": "android:com.example.wallet:4.1.2",
-  "risk_signals": [
-    {
-      "type": "urn:paso:risk:global:response_mode:1",
-      "collected_at": "2026-07-24T10:15:30Z",
-      "status": "ok",
-      "value": "direct_post.jwt"
-    },
-    {
-      "type": "urn:paso:risk:global:amr:1",
-      "collected_at": "2026-07-24T10:15:30Z",
-      "status": "ok",
-      "value": ["pin", "hwk", "bio_strong", "face"]
-    }
-  ]
+  "risk_signals_integrity": "sha256-sPbLRQD9oJm6FKhiqemPry6b8xl6u1hL77P7EzQBfsI="
 }
 ```
+
+**Authorization Response** (the decrypted `direct_post.jwt` payload):
+
+```json
+{
+  "vp_token": { "sca_card": ["<Issuer-signed JWT>~<Disclosure>~…~<KB-JWT>"] },
+  "risk_signals": "W3sidHlwZSI6InVybjpwYXNvOnJpc2s6Z2xvYmFsOnJlc3BvbnNlX21vZGU6MSIsImNvbGxlY3RlZF9hdCI6IjIwMjYtMDctMjRUMTA6MTU6MzBaIiwic3RhdHVzIjoib2siLCJ2YWx1ZSI6ImRpcmVjdF9wb3N0Lmp3dCJ9LHsidHlwZSI6InVybjpwYXNvOnJpc2s6Z2xvYmFsOmFtcjoxIiwiY29sbGVjdGVkX2F0IjoiMjAyNi0wNy0yNFQxMDoxNTozMFoiLCJzdGF0dXMiOiJvayIsInZhbHVlIjpbInBpbiIsImh3ayIsImJpb19zdHJvbmciLCJmYWNlIl19XQ"
+}
+```
+
+The `risk_signals` value is the base64url encoding of the `response_mode` and `amr` envelopes, serialised as JSON without whitespace, per [PaSO Risk Signals] Annex A.2. `risk_signals_integrity` is its [W3C.SRI] integrity value.
 
 ### A.3 mdoc DeviceSigned Namespace
 
@@ -403,22 +401,20 @@ CBOR diagnostic notation:
   "metadata_integrity" : "sha256-K3L5x7nMqYdP2fR8vQwJ1bHgT9sUcA4eZpXo6yD0mEk=",
   "request_integrity" : "sha256-7Hn3B4x9f2kLmNpQrStUvWxYz0123456789abcdefg=",
   "wallet_instance_version" : "android:com.example.wallet:4.1.2",
-  "risk_signals" : [
-    {
-      "type" : "urn:paso:risk:global:response_mode:1",
-      "collected_at" : "2026-07-24T10:15:30Z",
-      "status" : "ok",
-      "value" : "direct_post.jwt"
-    },
-    {
-      "type" : "urn:paso:risk:global:amr:1",
-      "collected_at" : "2026-07-24T10:15:30Z",
-      "status" : "ok",
-      "value" : ["pin", "hwk", "bio_strong", "face"]
-    }
-  ]
+  "risk_signals_integrity" : "sha256-x2zKEDun5ldiJyMXeevj346Ou2xqsBRAPolaM3dACLo="
 }
 ```
+
+**Authorization Response:**
+
+```json
+{
+  "vp_token": { "sca_card": ["<base64url DeviceResponse>"] },
+  "risk_signals": "gqRkdHlwZXgkdXJuOnBhc286cmlzazpnbG9iYWw6cmVzcG9uc2VfbW9kZToxbGNvbGxlY3RlZF9hdHQyMDI2LTA3LTI0VDEwOjE1OjMwWmZzdGF0dXNib2tldmFsdWVvZGlyZWN0X3Bvc3Quand0pGR0eXBleBp1cm46cGFzbzpyaXNrOmdsb2JhbDphbXI6MWxjb2xsZWN0ZWRfYXR0MjAyNi0wNy0yNFQxMDoxNTozMFpmc3RhdHVzYm9rZXZhbHVlhGNwaW5jaHdramJpb19zdHJvbmdkZmFjZQ"
+}
+```
+
+The `risk_signals` value is the base64url encoding of the `response_mode` and `amr` envelopes, encoded as a CBOR array of maps, per [PaSO Risk Signals] Annex A.3. `risk_signals_integrity` is its [W3C.SRI] integrity value.
 
 ### A.4 Consent Screen
 

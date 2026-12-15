@@ -28,7 +28,7 @@ The display order **SHALL** be the order in which the claims appear in the `clai
 
 Each label **SHALL** be rendered as plain text. Each value **SHALL** be formatted according to its `value_type` as defined in Section 3.
 
-The Wallet **SHALL** ensure that all claims with a `display` array, and all populated UI elements — including the `security_hint` where present — have been displayed to the user before enabling the confirmation action. The Wallet **SHALL** make the denial action available at all times, including before all content has been displayed.
+The Wallet **SHALL** ensure that all claims with a `display` array, and all populated UI elements — including the `security_hint` where present — have been displayed to the user before enabling the confirmation action. The Wallet **SHALL** make the denial action available at all times, including before all content has been displayed. For a `long_text` value (Section 3), content has been displayed only when the user has opened its dedicated view and the full value has been displayed there.
 
 Relying Parties and Attestation Providers **MUST NOT** use labels, payload values, or hints to obfuscate information relevant to the user's consent.
 
@@ -43,9 +43,9 @@ When claims contain `null` (array wildcard) in their `path`, the Wallet **SHALL*
 1. Render all claims whose remaining path contains no `null`, in declared order.
 2. Group the remaining claims by their shared path prefix up to and including the first `null`. For each such group, in the order of its first declared claim, iterate over the array elements at the `null` position: for each element, apply this rule recursively to the group's claims with the `null` resolved to that element's index.
 
-The Wallet **SHOULD** display the complete transaction data on a single screen. Where this is not feasible, the Wallet **MAY** use scrolling, collapsible sections, or detailed views, provided the user can review the content in its entirety and the Wallet ensures the content has been displayed in full before enabling the confirmation action.
+The Wallet **SHOULD** display the complete transaction data on a single screen. Where this is not feasible, the Wallet **MAY** use scrolling, collapsible sections, or detailed views, provided the user can review the content in its entirety and the Wallet ensures the content has been displayed in full before enabling the confirmation action. A `long_text` value is shown only in its dedicated view (Section 3), never on the consent screen itself.
 
-A `transaction_data` entry **MUST NOT** contain more than 10 displayed claim values. Displayed claim values are the instances, present in the `payload`, of claims that have a `display` array, counted after array wildcard expansion. UI elements do not count toward this limit. The count is the same in dynamic and static rendering, even where static rendering omits a claim. The Wallet **SHALL** be able to render 10 displayed claim values. A `transaction_data` entry that exceeds this limit is not compatible and the Wallet **SHALL** exclude it.
+A `transaction_data` entry **MUST NOT** contain more than 10 displayed claim values. Displayed claim values are the instances, present in the `payload`, of claims that have a `display` array, counted after array wildcard expansion. UI elements do not count toward this limit. The count is the same in dynamic and static rendering, even where static rendering omits a claim. The Wallet **SHALL** be able to render 10 displayed claim values. A `transaction_data` entry that exceeds this limit is not compatible and the Wallet **SHALL** exclude it. A `transaction_data` entry **MUST NOT** contain more than one `long_text` value, counted in the same way; an entry that does is not compatible and the Wallet **SHALL** exclude it.
 
 ## 3 Value Types
 
@@ -127,6 +127,18 @@ The claim **MUST NOT** be `mandatory`. The value in the `payload` **MAY** be of 
 </td>
 </tr>
 <tr>
+<td><code>long_text</code></td>
+<td markdown="1">
+
+The value is a string of plain text that is too long to show on the consent screen, such as the terms of a mandate. It **MAY** contain line feeds as permitted by [PaSO Proof Metadata] Section 3.3. The Wallet **SHALL** render each line feed as a line break and **SHALL NOT** interpret any other formatting.
+
+On the consent screen, the Wallet **SHALL** show the claim's label together with a Wallet-controlled control that opens a dedicated view, and **SHALL** indicate whether that view has been read. The Wallet **MUST NOT** show any part of the value on the consent screen.
+
+The Wallet **SHALL** render the dedicated view within its own controls, titled with the claim's label, and **SHALL** show the full value in it. The dedicated view **SHALL** offer a way back to the consent screen and **SHALL NOT** offer the confirmation action; the denial action remains available (Section 2). The Wallet **SHALL NOT** enable the confirmation action until the user has opened the dedicated view and the full value has been displayed there, for example by scrolling to its end. See Section 6.6.
+
+</td>
+</tr>
+<tr>
 <td><code>url</code></td>
 <td markdown="1">
 
@@ -151,9 +163,10 @@ The following maximum lengths apply to displayed claim values (Section 2), in dy
 |-----------------------|-------------------------------------------------------------------------|
 | none (plain text)     | 140 grapheme clusters                                                   |
 | `url`                 | 200 grapheme clusters                                                   |
+| `long_text`           | 2,000 grapheme clusters                                                 |
 | `iso_currency_amount` | 18 digits in the decimal number, integer and fractional digits together |
 
-Lengths are counted on the string in the `payload`, as received and before formatting, in extended grapheme clusters as defined in [UAX29]. A value **MUST NOT** contain more code points than four times its maximum length in grapheme clusters: 560 for plain text and 800 for `url`. Each instance of a claim after array wildcard expansion is counted separately. The other value types are bounded by their format; a `label_only` claim displays no value, and `image` values are bounded by their encoded size and dimensions.
+Lengths are counted on the string in the `payload`, as received and before formatting, in extended grapheme clusters as defined in [UAX29]. A value **MUST NOT** contain more code points than four times its maximum length in grapheme clusters: 560 for plain text, 800 for `url`, and 8,000 for `long_text`. Each instance of a claim after array wildcard expansion is counted separately. The other value types are bounded by their format; a `label_only` claim displays no value, and `image` values are bounded by their encoded size and dimensions.
 
 A Transaction Data Type Rulebook **MAY** define a lower maximum length for a claim and **MUST NOT** define a higher one. Neither the credential metadata nor ad-hoc metadata can change a maximum length.
 
@@ -237,6 +250,10 @@ The character constraints prohibit directional embedding and override characters
 ### 6.5 Why the Number of Displayed Claim Values Is Limited
 
 A user can realistically review only a small number of values before confirming a transaction; a consent screen that lists more invites approval without review. Section 2 therefore fixes the limit at 10 displayed claim values for every Wallet rather than leaving it Wallet-defined: a single limit makes behaviour identical across Wallets, so a transaction cannot be presentable in one Wallet and rejected by another, and every Wallet can design its consent screen for a known maximum. A `transaction_data` entry over the limit is excluded rather than shortened, for the reasons given in Section 6.2. Because Section 3.1 also bounds each value, the limit bounds the consent screen as a whole.
+
+### 6.6 Why Long Text Has a Dedicated View
+
+Long content on the consent screen would push other transaction data out of view and give room for text that imitates Wallet UI (Section 6.4). A `long_text` value is therefore never shown there. A preview is not permitted either, because a shortened value is an attacker-chosen prefix (Section 6.2). The dedicated view is rendered within the Wallet's own controls and titled with the claim's label, so its content is visibly transaction content. The user must open it before confirming, because displayed content is content the user consents to; information the user need not read belongs in a `url`. Allowing at most one `long_text` value per entry keeps the reading effort bounded.
 
 ## 7 References
 

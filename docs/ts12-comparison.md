@@ -189,7 +189,126 @@ The points in this section are not refinements. Here PaSO decides differently fr
 
 ## 5 Questions to the authors of TS12
 
+The following questions arise when TS12 is read with an implementation and a later dispute in mind. They are meant as contributions to the discussion of TS12. Each names the TS12 section that raises it and is followed by the way PaSO settles it. A question does not imply that TS12 could not settle it as well; several could be answered in TS12 itself or in an SCA Attestation Rulebook.
+
+### 5.1 Consent and display
+
+**Q1. How can it be established later which language and which labels the user saw?** (TS12 §3.3.1)
+
+_PaSO's answer:_ The proof records the locale that was shown and an integrity value of the metadata the labels came from ([Core §6.1][core]). The wallet keeps that metadata and the request in its log ([Log §2, §3][log]).
+
+**Q2. A level 4 parameter may be omitted, and a level 3 parameter may sit on a screen the user has to open. The issuer sets the level. Who answers for a parameter the user never saw?** (TS12 §3.3.1)
+
+_PaSO's answer:_ There are no levels. A claim that is relevant to consent has display information and has been shown before the confirmation action is enabled. A claim without display information is an internal value ([View §2][view], [Metadata §3.1][metadata]).
+
+**Q3. Maximum lengths are given for the four UI labels only. May a wallet truncate a long claim label or a long value, and which limits apply to them?** (TS12 §3.3.3)
+
+_PaSO's answer:_ A wallet never truncates. Every label and every displayed value has a maximum length, and a wallet is able to show anything within these limits in full. A transaction that exceeds them is not processed ([View §2, §3.1][view], [Metadata §3.3][metadata]).
+
+**Q4. Labels, titles and hints are free text from the attestation provider. What prevents them from imitating wallet controls, or from hiding text with control or directional characters?** (TS12 §3.3.2, §3.3.3)
+
+_PaSO's answer:_ Labels are plain text without formatting, control characters and directional overrides are prohibited, and the wallet keeps its own controls distinct from supplied text ([Metadata §3.3][metadata], [View §6][view]).
+
+**Q5. Which language does the wallet choose when several are offered and none matches the user's settings exactly, and may a consent screen mix languages?** (TS12 §3.3.2)
+
+_PaSO's answer:_ The wallet selects one locale by a defined lookup and renders the whole screen from it, or entirely from default entries. All labels of a type are provided in the same set of locales ([View §4][view], [Metadata §3.3][metadata]).
+
+**Q6. The claim metadata gives a label and a description. How does a wallet format a date, an amount or a yes-or-no value of a transaction type it was not built for?** (TS12 §3.3.2)
+
+_PaSO's answer:_ Each displayed claim declares a value type, and every wallet supports all value types. A value that does not conform to its type makes the transaction incompatible ([View §3][view]).
+
+### 5.2 Evidence and verification
+
+**Q7. If a wallet may proceed with an unsigned request after a warning, what proves later who asked for the payment?** (TS12 §3.1)
+
+_PaSO's answer:_ Requests are signed, and the wallet rejects an unsigned one ([Core §3][core]).
+
+**Q8. The wallet reports its own authentication methods. How can a verifier check that report, and must the user authenticate for each transaction or may a key that was unlocked earlier sign?** (TS12 §3.6)
+
+_PaSO's answer:_ The methods are not reported. The Credential Rulebook requires user authentication for each use of the key, and the Attestation Provider verifies the protection of the key at issuance ([Core §4.2][core]).
+
+**Q9. In the third-party-requested flow, what does the third party forward to the ASPSP, and how does the ASPSP verify it without the original request?** (TS12 §2.1)
+
+_PaSO's answer:_ The relying party forwards a signed proof package with a defined content, and the Authorizing Party verifies it by a defined procedure that needs no other input ([Core §2][core], [Verify §2, §3][verify]).
+
+**Q10. When a payment is combined with other attestations, such as proof of age, does the ASPSP receive those as well?** (TS12 §3.4)
+
+_PaSO's answer:_ No. The relying party does not forward presentations of other credentials, the query or the request, and the Authorizing Party rejects a package that contains more than is defined ([Verify §2.1, §3][verify]).
+
+**Q11. Who keeps replay state for `jti`, and how old may a proof be when it is verified by a party that did not issue the nonce?** (TS12 §3.6)
+
+_PaSO's answer:_ The Authorizing Party verifies that `jti` is unique and applies a maximum age set by the rulebook or by its policy ([Verify §3][verify]).
+
+**Q12. Integrity protection of the metadata is recommended, not required. Without it, what protects the metadata that defines the consent screen? With it, how does an issuer correct a label without issuing every attestation again?** (TS12 §4.1.2)
+
+_PaSO's answer:_ The metadata is always a signed JWT that the wallet verifies on each use, and it is renewed without a new credential ([Metadata §3, §4, §7, §8][metadata]).
+
+**Q13. Are a transaction identifier and a payee name enough for a user to contest a transaction?** (TS12 §5.3)
+
+_PaSO's answer:_ The wallet keeps the request, the presentation, the metadata and the resolved resources, so that the transaction can be replayed ([Log §2, §3, §5][log]).
+
+**Q14. How do observations that are relevant to risk reach the ASPSP without the merchant being able to read them, and may they be deleted after use?** (TS12 §3.6)
+
+_PaSO's answer:_ Risk signals are encrypted to the Authorizing Party and travel next to the presentation, bound to it by an integrity value. They can be deleted after the risk assessment ([Risk Signals §5, §6.2, §7][risk]).
+
+### 5.3 Governance and evolution
+
+**Q15. Who owns a transaction type identifier, may its meaning change after publication, and how do older and newer attestations transact during a change?** (TS12 §2.3)
+
+_PaSO's answer:_ The identifier names its owner and version, a published type is immutable, and a relying party can offer a newer version with an older one as a fallback ([Core §5.2, §5.3, §7.4.2][core]).
+
+**Q16. How does a bank use the wallet for an interaction outside the four built-in types without waiting for wallet releases?** (TS12 §4.3)
+
+_PaSO's answer:_ Every wallet renders any type from its metadata, and a bank can supply that metadata with the request for its own interactions ([View §2][view], [Metadata §5][metadata], [Introduction §6.3][intro]).
+
+**Q17. A login or a risky action is one free-text string, and the security hint is fixed in the attestation's metadata. How does a bank show the details of a specific action as separate, formatted fields, with a security hint written for that action?** (TS12 §4.3.2, §3.3.3)
+
+_PaSO's answer:_ With ad-hoc metadata the bank defines the fields, their value types and labels, and the security hint for the individual transaction ([Metadata §5, §3.2][metadata], [View §3][view]).
+
+**Q18. The payment type is defined as a data schema. Where are the wording of the consent screen, the meaning of confirming and the checks of the ASPSP defined, so that a payment looks the same and is verified the same everywhere?** (TS12 §4.3.1)
+
+_PaSO's answer:_ In the rulebook of the type. Basic Payments fixes the displayed claims, the wording in each language, the meaning of the actions and the verification by the Authorizing Party ([Core §5.3][core], [View §5][view], [Payment rulebook §2, §3][payment]).
+
+**Q19. Who checks that the displayed payee name belongs to the payee identifier?** (TS12 §4.3.1)
+
+_PaSO's answer:_ The Authorizing Party verifies the identifier against the tax authority or business register and decides whether the name corresponds ([Payment rulebook §2][payment]).
+
+### 5.4 Scope
+
+**Q20. What does the wallet show and sign when the user can choose between credentials for which the transaction data differ?** (TS12 §3.4)
+
+_PaSO's answer:_ The wallet displays the entry that applies to the current selection, updates the display when the selection changes, and signs the hash of that one entry ([Core §7.3, §7.4][core]).
+
+**Q21. How will attestations in the mdoc format take part, given that a device MAC cannot be verified by a third party?** (TS12 §1.2)
+
+_PaSO's answer:_ The proof claims are device-signed data elements, and a device signature is required ([Core §6.3][core]).
+
 ## 6 Section-by-section mapping
+
+For readers who know TS12, the table shows where each of its sections has its counterpart in PaSO.
+
+| TS12 | PaSO |
+|---|---|
+| §1.2 Scope and rulebooks | [Core §1.2, §4, §5][core] |
+| §2.1 Process flows | [Core §2, §3][core], [Introduction §7][intro] |
+| §2.2 SCA Attestations | [Core §1.4, §4][core] |
+| §2.3, §4.1 Attestation metadata | [Metadata §2–§4][metadata] |
+| §2.4, §4.2 Transaction data object | [Core §7.1][core] |
+| §3 Recognising an SCA Attestation | [Core §5.2][core], [Metadata §3][metadata] |
+| §3.1 Disclosure policy and signed request | [Core §3, §4.2][core] |
+| §3.2 Discovery and validation | [Core §7.3–§7.5][core] |
+| §3.3.1 Display message rendering | [View §2, §5][view] |
+| §3.3.2 Claim metadata | [Metadata §3.1][metadata], [View §3][view] |
+| §3.3.3 UI elements catalogue | [Metadata §3.2, §3.3][metadata] |
+| §3.4 Combined presentation | [Core §7.4][core], [Verify §2.1][verify] |
+| §3.5 Request encryption | Not addressed by PaSO; OpenID4VP applies |
+| §3.6 Presentation response | [Core §6][core], [Risk Signals §5][risk] |
+| §4.1.1, §4.1.2 Metadata retrieval and integrity | [Metadata §2, §6–§8][metadata] |
+| §4.3.1 Payment confirmation | [Payment rulebook][payment] |
+| §4.3.2–§4.3.4 Login, account access, e-mandate | Ad-hoc metadata ([Metadata §5][metadata]) with dynamic rendering ([View §2, §3][view]), or a rulebook of the type's owner ([Core §5][core]) |
+| §5.1 Issuance | [Core §1.2, §4.2][core] |
+| §5.2 Revocation | [Verify §3][verify] |
+| §5.3 Transaction log | [Log §2–§5][log] |
 
 [ts12]: https://github.com/eu-digital-identity-wallet/eudi-doc-standards-and-technical-specifications/blob/main/docs/technical-specifications/ts12-electronic-payments-SCA-implementation-with-wallet.md
 [intro]: index.md

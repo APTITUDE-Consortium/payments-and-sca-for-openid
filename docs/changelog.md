@@ -38,6 +38,7 @@ Draft-3 is compared with the published draft-2. Changes made and then superseded
 - **Breaking** Report `unsupported` when the device or operating system cannot provide a signal at all, `unavailable` only when a measurement fails for this transaction, and `denied` also when the user has switched a capability off for all apps. Never report a status for a signal type you do not implement ([Risk Signals §2.3](specifications/proof/paso-proof-risk-signals.md), [Registry §2](specifications/proof/paso-proof-risk-signal-registry.md)).
 - **Breaking** Treat an entry as not compatible when a displayed claim value exceeds its maximum length (140 grapheme clusters for plain text, 200 for `url`, 18 digits for `iso_currency_amount`, or a stricter rulebook limit), has more code points than four times that length, or contains a control character, U+2028 or U+2029; only `long_text` may contain line feeds, at most two in a row. Never truncate a value; display every conforming value in full, or treat the entry as not compatible. Keep the denial action available at all times ([View §2, §3.1, §5.3](specifications/paso-view.md), [Metadata §3.3](specifications/proof/paso-proof-metadata.md)).
 - **Breaking** Support the new value type `long_text`. Show only its label and a control on the consent screen, show the full text in a dedicated view, and enable confirmation only after that view has been read. Treat an entry with more than one `long_text` value as not compatible ([View §2, §3, §3.1, §6.6](specifications/paso-view.md)).
+- **Breaking** If you implement the advanced profile, process conditional entries. An entry with `requires` applies only when the user has also selected the listed credentials, and the display follows the selection in every slot. Reject a request whose `requires` is malformed or breaks the rules of §7.4.3, including an alternative without an entry that applies. Do not allow consent with a selection that no compatible entry applies to ([Core §7.1, §7.3, §7.4.2, §7.4.3, §7.5](specifications/paso-core.md)).
 - **New** For an entry with ad-hoc metadata, collect the signals of the profiles listed in `adhoc_risk_signal_profiles` of the signed credential metadata ([Risk Signals §4.1](specifications/proof/paso-proof-risk-signals.md)).
 - **New** In the simple profile, let the user choose when several credentials match ([Core §7.3](specifications/paso-core.md)).
 - **Clarified** Apply rulebook risk signal profiles only for rulebooks you implement; otherwise follow the signed credential metadata ([Core §5.5](specifications/paso-core.md), [Risk Signals §4.1](specifications/proof/paso-proof-risk-signals.md)).
@@ -57,6 +58,7 @@ Draft-3 is compared with the published draft-2. Changes made and then superseded
 - **Breaking** Keep displayed claim values within their maximum lengths and free of control characters, U+2028 and U+2029. For Payment, keep `payee.name` to 70 grapheme clusters ([View §3.1](specifications/paso-view.md), [Metadata §3.3](specifications/proof/paso-proof-metadata.md), [Core §5.5](specifications/paso-core.md), [Payment §1](rulebooks/transaction_data/Payment.md)).
 - **New** A type you use only with ad-hoc metadata needs no rulebook ([Core §5.1](specifications/paso-core.md)).
 - **New** Use `long_text` for a displayed value of up to 2,000 grapheme clusters, with line feeds; the user reads it in a dedicated view before confirming ([View §3, §3.1](specifications/paso-view.md)).
+- **New** Make transaction data depend on another credential, such as a loyalty discount, with `requires`. Where the matched entry carries `requires`, accept its terms only if the response contains those presentations ([Core §7.4.3, A.8](specifications/paso-core.md)).
 - **Clarified** Keep ad-hoc metadata consistent with any rulebook for its type ([Core §5.5](specifications/paso-core.md)).
 - **Clarified** In versioned requests, a newer entry that fails locale selection or lacks an encryption key now falls back to the older entry ([Core §7.5](specifications/paso-core.md)).
 
@@ -94,6 +96,7 @@ Draft-3 is compared with the published draft-2. Changes made and then superseded
 - **Clarified** Keep applying the rulebook's risk signal profiles when verifying, as in draft-2, even where the Wallet does not implement the rulebook and follows the signed credential metadata ([Risk Signals §4.1](specifications/proof/paso-proof-risk-signals.md)).
 - **Clarified** `transaction_data_hash` is computed over the entry's base64url string as received ([Core §6.1](specifications/paso-core.md)).
 - **Clarified** For Payment, `payee.name` must correspond to the registered name; an abbreviation, as in SEPA credit transfers, is acceptable ([Payment §2](rulebooks/transaction_data/Payment.md)).
+- **Clarified** `requires` is part of the matched entry and covered by its hash. You do not receive or check the presentations it names ([Verify §2.2](specifications/proof/paso-proof-verify.md), [Core §7.4.3](specifications/paso-core.md)).
 
 #### Rulebook authors
 
@@ -119,6 +122,7 @@ Draft-3 is compared with the published draft-2. Changes made and then superseded
 - **Clarified** The proof package is minimal and signed by the relying party. When a payment is combined with other credentials, the authorizing party receives neither those presentations nor the request. The holder binding proof no longer lists an integrity value over the request ([Introduction §3.1, §4.1, §4.2, §7 and §9.6](index.md)).
 - **Clarified** The holder binding proof no longer lists the Wallet version ([Introduction §4.1](index.md)).
 - **Clarified** The third-party sequence diagram shows the risk signals beside the proof package as always encrypted to the authorizing party ([Introduction §7.2](index.md)).
+- **Clarified** The advanced profile bullet mentions conditional entries ([Introduction §5](index.md)).
 
 #### PaSO Core
 
@@ -131,6 +135,7 @@ Draft-3 is compared with the published draft-2. Changes made and then superseded
 - **Breaking** `wallet_instance_version` is removed from the SCA response claims; the Relying Party no longer receives the Wallet version ([Core §6.1, §6.3](specifications/paso-core.md)).
 - **Breaking** `request_integrity` is removed from the SCA response claims. The proof binds the Relying Party, the session and the transaction data through `aud` and `nonce` or the SessionTranscript, and `transaction_data_hash`, and can be verified without the request ([Core §6.1, §6.3](specifications/paso-core.md)).
 - **Breaking** mdoc device authentication uses `deviceSignature`; `deviceMac` is not allowed ([Core §6.3](specifications/paso-core.md)).
+- **Breaking** Conditional entries: the new `requires` parameter, §7.4.3 with its request conditions, entry selection under the current selection, blocking a selection that no entry applies to, and the Relying Party's check. Simple-profile requests carry no `requires`. Annex A.8 shows a loyalty discount ([Core §7.1, §7.3, §7.4.2, §7.4.3, §7.5, A.8](specifications/paso-core.md)).
 - **Clarified** The Authorizing Party verifies the proof package on its own and does not receive the presentation request or the presentations of other credentials ([Core §2](specifications/paso-core.md)).
 - **New** A Transaction Data Type Rulebook may include a Static Presentation section, which defines the static presentation and its strings per language. A type with such a section is always rendered statically; its entry is not compatible if the Wallet does not implement the rulebook or the entry carries ad-hoc metadata. The section is part of the immutable semantic structure of the type ([Core §5.3, §7.5](specifications/paso-core.md)).
 - **New** A type used only with ad-hoc metadata needs no rulebook ([Core §5.1](specifications/paso-core.md)).
@@ -180,6 +185,7 @@ Draft-3 is compared with the published draft-2. Changes made and then superseded
 - **Breaking** The `risk_signals` response parameter travels beside the proof package, outside the Relying Party's signature. The Relying Party captures it explicitly, and the endpoint payload carries as `risk_signals`. Step 6 first checks the container against `risk_signals_integrity`. After its risk assessment, the Authorizing Party may delete the container and need not repeat step 6 when re-verifying ([Verify §2, §3, §4.1](specifications/proof/paso-proof-verify.md)).
 - **Breaking** Step 6 rejects a plaintext risk signals container and decrypts it with the risk signals encryption key the Authorizing Party holds, then checks the decrypted signals itself ([Verify §3](specifications/proof/paso-proof-verify.md), [Risk Signals §6.1](specifications/proof/paso-proof-risk-signals.md)).
 - **Clarified** The effective signal set is the union of the referenced profiles ([Verify §3](specifications/proof/paso-proof-verify.md)).
+- **Clarified** The Authorizing Party does not check `requires` ([Verify §2.2](specifications/proof/paso-proof-verify.md)).
 
 #### Risk Signals Module
 

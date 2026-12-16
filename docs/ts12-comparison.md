@@ -2,7 +2,7 @@
 
 _This page is informative. It compares PaSO draft-3 with version 1.0.1 (30 January 2026) of [TS12, "Specification of Strong Customer Authentication (SCA) Implementation with the Wallet"][ts12], published by the European Commission for the European Digital Identity Wallet. Where this page and a specification differ, the specification governs._
 
-Section 1 is written for readers without a technical background. Sections 2 to 4 compare the two documents in detail. Section 5 lists questions to the authors of TS12, and Section 6 maps the sections of TS12 to the PaSO documents.
+Section 1 is written for readers without a technical background. Section 2 lists what the two documents share. Section 3 takes up ten issues. For each, it puts a question to the authors of TS12 and describes how PaSO handles the issue.
 
 ## 1 In brief
 
@@ -10,19 +10,22 @@ When a person pays online, the bank must make sure that it is really its custome
 
 **What TS12 established.** TS12 is the European Commission's specification for this. It sets out the basic idea, and PaSO shares it: the bank issues a credential into the wallet; a shop or the bank sends the details of a transaction to the wallet; the wallet shows them in the person's language; the person confirms; and the wallet signs a proof that ties the confirmation to exactly these details. TS12 also defines the data for four kinds of transactions: payments, logins, access to account information, and mandates.
 
-**What PaSO adds.** PaSO starts from the same idea and follows it through to the points that count when something goes wrong or something new is needed: what exactly the person saw, who checks the proof and with what, what remains as evidence, and how a new kind of transaction reaches every wallet. It makes rules precise that TS12 leaves open, and it adds parts that TS12 places outside its scope, above all the hand-over of the proof to the bank.
+**What PaSO adds.** PaSO starts from the same idea and follows it through to the points that count when something goes wrong or something new is needed: what exactly the person saw, what remains as evidence, and how a bank brings its own kinds of transactions into every wallet. It makes rules precise that TS12 leaves open, and it adds parts that TS12 does not have, such as risk signals for the bank.
 
 | Question | TS12 | PaSO |
 | --- | --- | --- |
-| Who may ask the wallet for a payment? | A signed request is recommended. An unsigned one leads to a warning and can still go ahead if the person agrees. | Only a signed request is processed. |
-| What does the person see? | Labels supplied by the bank, ranked by importance. Less important details may sit on a second screen or be left out. | For payments, the same wording in every wallet. Everything that matters for the decision is shown in full before the person can confirm. |
-| Who checks the proof? | The party that asked for it. The hand-over to the bank is left open. | The bank checks it independently, from a defined package. |
-| What reaches the bank? | Left open. | The payment proof only, not other documents the person showed at the same time, such as proof of age. |
-| What if there is a dispute? | The wallet notes the transaction number and the recipient. | The wallet keeps the request, the answer and the text that was shown, so the transaction can be replayed. |
-| How are kinds of transactions defined? | Four kinds are built in as fixed data formats. Others are optional for wallets. | A bank can describe its own transactions, such as a login or a change of limit, down to the security advice shown, and no wallet update is needed. Standard ones, such as payments, get a complete rulebook that fixes the wording and the checks. |
+| Which credentials can be used? | The wallet knows two technical formats for credentials. TS12 covers one of them. | Both formats, under the same rules. |
+| How does a bank correct the text of a confirmation screen? | Where the text is protected against tampering, by issuing its credentials again. | By publishing a newly signed description. The credentials stay as they are. |
+| In which language is the transaction shown? | In a language the bank supplied. Which one is left to the wallet and is not recorded. | In a language chosen by a fixed rule and never mixed. The proof records which one was shown. |
+| How does a bank bring in its own transactions, such as a login or a change of limit? | Four kinds are built in, and a login is described by one line of text. Other kinds are optional for wallets. | The bank describes each of its transactions itself: the details, the wording, the translations and the security advice. No wallet update is needed. |
 | How does the bank judge the risk of fraud? | The wallet reports how the person authenticated. | The wallet sends defined risk signals that only the bank can read. |
+| What if the person can choose between several cards or accounts? | Left open. | It is defined what the wallet shows and what it signs for each choice. |
+| What if there is a dispute? | The wallet notes the transaction number and the recipient. | The wallet keeps the request, the answer and the text that was shown, so the transaction can be replayed. |
+| How is a standard transaction, such as a payment, defined? | As a data format. | As a complete rulebook that also fixes the wording, what confirming means and what the bank checks. |
+| What does the person see? | Details ranked by importance. Less important ones may sit on a second screen or be left out. | Everything that matters for the decision, in full, before the person can confirm. Lengths and formats follow fixed rules. |
+| How does the wallet check the data it receives? | Against a description written in a general-purpose schema language. | Against the same simple list of fields that also drives the display. |
 
-In a few places PaSO does not refine TS12 but decides differently. Section 4 lists these places and gives the reasons. Because of them, the two cannot be used interchangeably: a wallet or a bank has to support each one separately.
+PaSO's answers differ from TS12 in the data that is exchanged. The two cannot be used interchangeably: a wallet or a bank has to support each one separately.
 
 ## 2 Shared foundation
 
@@ -45,273 +48,146 @@ PaSO takes its foundation from TS12. Both build on OpenID for Verifiable Present
 
 PaSO keeps TS12's names where the meaning is the same: the `payload` parameter, the `transaction_data_types` map and the four UI label identifiers are spelled identically in both.
 
-## 3 Where PaSO goes further
+## 3 Ten issues, with questions to the authors of TS12
 
-In the following areas PaSO keeps TS12's approach and adds what TS12 leaves open or places out of scope. Each area states what TS12 says, what PaSO says, and why the difference matters.
+Each of the following issues arises when TS12 is read with an implementation, a bank's daily operation or a later dispute in mind. Each is stated with the TS12 sections it concerns, followed by a question to the authors of TS12 and by the way PaSO handles it. The questions are meant as contributions to the discussion of TS12. A question does not imply that TS12 could not settle the issue as well, in the document itself or in an SCA Attestation Rulebook.
 
-### 3.1 Metadata as evidence
+### 3.1 Credential formats
 
-- **TS12:** The metadata that defines the consent screen is part of the SD-JWT VC type metadata of the attestation (§2.3, §4.1). Protecting it with integrity claims in the attestation is recommended. Where they are used, any change to the metadata invalidates the attestation, which then has to be issued again (§4.1.2).
-- **PaSO:** The metadata is a signed JWT, bound to the credential and its issuer, and the wallet verifies it each time it relies on it. A wallet does not accept a PaSO credential without it ([Metadata §3, §4, §7][metadata]). The wallet renews it from its URI without a new credential ([Metadata §8][metadata]). The proof names the metadata that was relied on by an integrity value ([Core §6.1][core]).
-- **Why it matters:** The labels a user saw become part of the evidence, and an issuer can correct a label or add a transaction type without issuing its credentials again.
+**The issue.** TS12 v1.0.1 covers the SD-JWT VC format only (§1.2), and its mechanisms are features of that format. An SCA Attestation is recognised, and its transaction types are listed, through the SD-JWT VC type metadata (§3, §2.3, §4.1). The claim metadata extends that of SD-JWT VC (§3.3.2). The metadata is protected with the `#integrity` claims of SD-JWT VC (§4.1.2). The proof is the Key Binding JWT (§3.6).
 
-### 3.2 Display rules
+**Question to the authors of TS12.** How will attestations in another format, such as ISO mdoc, be used for Strong Customer Authentication, when recognition, metadata, integrity protection and proof are each defined through a feature of SD-JWT VC?
 
-- **TS12:** The wallet displays the transaction data "in a clear, understandable and accurate manner". The issuer ranks each parameter in one of four levels of visual importance, and the four UI labels have maximum lengths (§3.3.1, §3.3.3).
-- **PaSO:** Every claim designated for display and every UI element has been shown before the confirmation action is enabled. Labels and values are never truncated. Each value has a value type that fixes how it is formatted: an amount, a date, a frequency, an image, a URL, a long text. Labels and values have maximum lengths and must not contain control characters or directional overrides, and one transaction shows at most ten values ([View §2, §3, §3.1][view], [Metadata §3.3][metadata]). The threats behind these rules are set out in [View §6][view].
-- **Why it matters:** Two wallets show the same transaction in a comparable way, and text supplied by an issuer or a relying party cannot crowd out or disguise what matters for consent.
+**How PaSO handles it.** PaSO defines each concept once, independently of the credential format, and maps it to a format in a short profile.
+
+- Transaction data are recognised by their type identifier, not by a property of the credential ([Core §5.2][core]).
+- The metadata is the credential metadata of OpenID4VCI, which exists for every format. The signed metadata names the format and the credential type it belongs to ([Metadata §2, §4][metadata]).
+- The claims of the proof are defined once ([Core §6.1][core]). They are carried in the Key Binding JWT for SD-JWT VC and as device-signed data elements for mdoc ([Core §6.2, §6.3][core]).
+- Risk signals and the verification by the bank are specified for both formats in the same way ([Risk Signals §5.1, §5.2][risk], [Verify §3][verify]).
+
+### 3.2 Integrity of the metadata
+
+**The issue.** The metadata of an attestation defines the consent screen: which transaction types are permitted and which labels are shown. In TS12 it is published as SD-JWT VC type metadata (§2.3, §4.1.1). It is protected by hash values that the attestation itself carries, and using them is recommended, not required. TS12 states the consequence: any change to the metadata makes the integrity check fail, invalidates the attestation, and makes re-issuance necessary (§4.1.2).
+
+**Question to the authors of TS12.** How does an attestation provider correct a label, add a language or permit a further transaction type without issuing every attestation again? And where the integrity claims are not used, what protects the metadata that defines the consent screen?
+
+**How PaSO handles it.** PaSO protects the metadata with a signature instead of a hash in the credential.
+
+- The attestation provider serves the metadata as a signed JWT ([Metadata §4][metadata]). A wallet does not accept a PaSO credential without it ([Metadata §3][metadata]).
+- Each time the wallet relies on the metadata, it verifies the signature, the certificate chain or the issuer's key set, and the expiry. It also verifies that the metadata belongs to the credential: same issuer, same credential type, and the same certificate root and subject, or the same key set ([Metadata §7][metadata]).
+- The signed metadata expires, and the wallet renews it from its URI. A change takes effect with the renewal, and the credential stays untouched ([Metadata §4, §8][metadata]).
+- The proof names, by an integrity value, the exact metadata the wallet relied on. The text the user saw thereby becomes evidence ([Core §6.1][core]).
 
 ### 3.3 Language
 
-- **TS12:** Labels carry a language tag (§3.3.2, §3.3.3). The wallet stops when localised names or labels are not available (§3.3.1). How the wallet chooses among several languages is not specified.
-- **PaSO:** The wallet renders the whole consent screen from one locale, selected by a defined lookup, with default entries as the fallback. All labels of a transaction type are offered in the same set of locales. The locale that was shown is recorded in the proof as `display_locale` ([View §4][view], [Metadata §3.3][metadata], [Core §6.1, §7.2][core]).
-- **Why it matters:** A consent screen never mixes languages, and it can be established later which text the user saw.
+**The issue.** In TS12, labels carry a language tag (§3.3.2, §3.3.3), and the wallet stops when localised names or labels are not available (§3.3.1). TS12 does not specify which language the wallet chooses when the user's language is not offered exactly, or whether one screen may combine labels in different languages. The response does not record the language that was shown (§3.6).
 
-### 3.4 The payment screen
+**Question to the authors of TS12.** Which language does a wallet choose when several are offered and none matches the user's settings exactly, may a consent screen mix languages, and how can it be established later which text the user saw?
 
-- **TS12:** The labels and UI elements for a payment come from the issuer's attestation metadata, as for any other transaction type (§3.3.1).
-- **PaSO:** A type whose rulebook has a Static Presentation section, such as a payment, is rendered from the rulebook alone. The rulebook fixes what is shown and how prominently, what confirming means, and the exact wording in each language ([Core §5.3][core], [View §5][view], [Payment rulebook §3][payment]).
-- **Why it matters:** A payment reads the same in every wallet, whichever bank issued the credential.
+**How PaSO handles it.** PaSO specifies the selection and records its result.
 
-### 3.5 Contents of the proof
+- The wallet keeps an ordered list of the user's languages and matches it against the offered ones with the Lookup scheme of RFC 4647. A user with `de-CH`, for example, is shown `de` ([View §4][view]).
+- The whole consent screen comes from one locale, or entirely from default entries when no language matches. All labels of a transaction type have to be offered in the same set of locales ([View §4][view], [Metadata §3.3][metadata]).
+- For a statically rendered type, the rulebook lists the languages and names a fallback language ([View §5.4][view]).
+- The proof carries the locale that was rendered as `display_locale`, or the value `default` when the default entries were shown ([Core §6.1, §7.2][core]).
 
-- **TS12:** The Key Binding JWT carries `jti`, `response_mode` and `amr`, next to the transaction data hashes of OpenID4VP (§3.6).
-- **PaSO:** The proof carries `jti`, the hash of the transaction data the user approved, `display_locale`, `metadata_integrity` and, where risk signals are required, `risk_signals_integrity` ([Core §6.1][core]). For SD-JWT VC these are claims of the Key Binding JWT; for mdoc they are device-signed data elements ([Core §6.2, §6.3][core]).
-- **Why it matters:** The proof records what the user was shown, not only that something was signed, and it can be verified without the request.
+### 3.4 A bank's own use cases
 
-### 3.6 Verification by the bank
+**The issue.** A bank applies Strong Customer Authentication to far more than payments: logins, changes of limits, new payees, security settings, mandates. A single bank can have up to several hundred such use cases, each with its own data, wording and translations. TS12 builds four types into every wallet, and a login or a risky action is described by one free-text `action` string and an optional service name (§4.3, §4.3.2). A further type has to be listed, with its schema, claim metadata and labels, in the type metadata of the attestation before it can be used (§3.2, §4.1), and wallets may, but need not, support types beyond the four (§4.3). The labels and the security hint are fixed per type in that metadata (§3.3.3). Where the integrity claims are used, a new or changed type means re-issuance (§4.1.2).
 
-- **TS12:** In the third-party-requested flow, the communication between the third party and the ASPSP is beyond the scope of the document (§2.1). The relying party verifies the presentation (§5.2, informative).
-- **PaSO:** The party that authorises the transaction is a role of its own, the Authorizing Party ([Core §2][core]). The relying party signs a proof package with the PaSO presentation, the approved transaction data and the request parameters the presentation binds. The Authorizing Party verifies it by a defined procedure, without the request ([Verify §2, §3][verify]). PaSO proposes a standard endpoint for the hand-over; a payment scheme may define its own ([Verify §4][verify]). Presentations of other credentials are not forwarded ([Verify §2.1][verify]).
-- **Why it matters:** The party that authorises the payment checks the evidence itself and does not rely on the relying party's word. It learns nothing about, for example, an age attestation presented in the same request.
+**Question to the authors of TS12.** How does a bank bring several hundred use cases into the wallet, each with its own fields, wording and translations, and how does it change them, without a wallet release and without issuing its attestations again?
 
-### 3.7 Risk signals
+**How PaSO handles it.** PaSO has an ad-hoc mode for this ([Metadata §5][metadata]).
 
-- **TS12:** Two fixed claims serve risk assessment: `response_mode` and `amr` (§3.6).
-- **PaSO:** Risk signals are a framework. Signal types are defined in a registry and bundled into profiles, which a credential or a rulebook references. The signals travel next to the presentation, encrypted to the Authorizing Party and bound to the proof by an integrity value. They can be deleted after the risk assessment, and the proof stays verifiable ([Risk Signals §3, §5, §6.2, §7][risk], [Risk Signal Registry][registry], [Core §6.1][core]).
-- **Why it matters:** The bank's risk assessment receives observations about the device and its environment that a forwarding relying party cannot read, and that need not be kept with the evidence.
+- The bank supplies the complete definition of a transaction type with the request itself: the fields, how each is formatted, the labels in each language, the title, the labels of the two actions and the security hint ([Metadata §5.1, §3.1, §3.2][metadata]). The consent screen can thereby fit the individual use case, down to a security hint written for it.
+- Every bank can define its own types under its own identifier, and such a type needs no published rulebook ([Core §5.1, §5.2][core]).
+- Every wallet renders such a type generically, without code for it ([View §2][view]).
+- The mode is confined. Only relying parties that the issuer names in its signed metadata may use it, typically the bank itself, and the wallet authenticates them through the signature of the request ([Metadata §5.2, §5.3][metadata]). It cannot replace a type the issuer has published or a type with a rulebook-defined screen ([Metadata §5.1, §5.3][metadata]). The display rules of Section 3.9 apply unchanged ([Metadata §5.1][metadata]).
+- The definition is part of the transaction data that the proof covers, so the proof records what was displayed ([Metadata §5.4][metadata]).
 
-### 3.8 Logging
+### 3.5 Risk signals
 
-- **TS12:** In addition to the general transaction log, the wallet logs the transaction identifier, the name of the transaction type, the payee name and the legal name of a PISP or AISP (§5.3).
-- **PaSO:** The wallet stores the request as received, the presentation as delivered, the signed metadata used, every external resource it resolved with its integrity value, and the wallet version. It should be able to replay a past transaction as it happened ([Log §2, §3, §5][log]).
-- **Why it matters:** In a dispute, the user can show what was requested, what was displayed and what was signed.
+**The issue.** TS12 defines no risk signals. The response carries two fixed claims next to the proof of consent: the response mode of the request and the authentication methods the wallet applied (§3.6). Observations about the device and its environment, which the fraud detection of banks relies on today, have no place in it.
 
-### 3.9 Types and versions
+**Question to the authors of TS12.** How do risk-relevant observations, such as the location of the device or an ongoing call, reach the ASPSP? Who decides which of them a wallet has to deliver, and how are they kept from a third party that forwards the response?
 
-- **TS12:** Attestation providers are expected to use collision-resistant identifiers for transaction types. How identifiers are communicated and governed is beyond the scope of the document (§2.3). Wallets support the four built-in types and may support others (§4.3).
-- **PaSO:** A type identifier is a URN that names the owner and the version of the type ([Core §5.2][core]). The meaning of a published type is immutable; a change requires a new version ([Core §5.3][core]). In the advanced profile, a relying party can offer a newer version first and an older one as a fallback ([Core §7.4.2][core]). Every wallet renders any dynamically rendered type from its metadata, without code for that type ([View §1.1, §2][view]).
-- **Why it matters:** A new type or version reaches every wallet without a wallet update, and older and newer credentials can both transact during a change. Section 4.9 describes how types are defined.
+**How PaSO handles it.** PaSO defines a framework for risk signals and their processing ([Risk Signals §2][risk]).
 
-### 3.10 Choice among credentials
+- **What is collected.** Signal types are defined in a registry: geolocation, call activity, device motion, screen capture, device basics, app vendor ID and response mode ([Risk Signal Registry §2][registry]). A profile bundles signal types and states for each whether it is required and how old it may be. A credential's signed metadata or a rulebook references the profiles that apply ([Risk Signals §3, §4.1][risk]). PaSO publishes a [default profile][default].
+- **What the wallet does.** It reports every required signal, with a status that says why when a value could not be measured ([Risk Signals §2.3, §4.2][risk]).
+- **How it travels.** The signals travel next to the presentation, encrypted so that only the party that authorises the transaction can read them, and the proof binds them by an integrity value ([Risk Signals §5, §7][risk], [Core §6.1][core]).
+- **What the bank does.** It verifies integrity, completeness and freshness. The risk decision itself remains its own ([Risk Signals §6][risk], [Verify §3][verify]). It may delete the signals after the assessment, and the proof stays verifiable ([Risk Signals §6.2][risk]).
 
-- **TS12:** A request may combine an SCA Attestation with other attestations. Details of such queries may be given in a rulebook (§3.4).
-- **PaSO:** In the simple profile, which every wallet supports, a request has one transaction data entry for one credential query. The user picks among the matching credentials, and the display follows the selection ([Core §7.3][core]). In the optional advanced profile, a request offers several entries or credential alternatives as independent choices. Exactly one PaSO credential is presented, and an entry can apply only when another credential is presented with it, for example a lower price with a loyalty card ([Core §7.4][core]).
-- **Why it matters:** It is defined what the wallet shows and what it signs when the user has a choice.
+### 3.6 Credential choices and alternative transaction data
 
-### 3.11 Credential formats
+**The issue.** TS12 notes that a request can combine an SCA Attestation with other attestations, and leaves the details of such queries to rulebooks (§3.4). It does not specify what happens when the user can choose, for example between two cards, or when the transaction data differ with the choice, for example another version of a type for an older attestation, or a lower amount when a loyalty card is presented.
 
-- **TS12:** This version covers the SD-JWT VC format only (§1.2).
-- **PaSO:** SD-JWT VC and mdoc are both covered. For mdoc, a device signature is required and a device MAC is excluded, because a MAC keyed to the relying party cannot be verified by the Authorizing Party ([Core §6.2, §6.3][core]).
-- **Why it matters:** Credentials in the ISO mdoc format can be used for payments, including in the third-party flow.
+**Question to the authors of TS12.** When the user can choose between credentials, and the transaction data depend on that choice, what does the wallet display, how does the display follow the selection, and which data does the wallet sign?
 
-### 3.12 Replay protection at the bank
+**How PaSO handles it.** PaSO specifies this in two profiles.
 
-- **TS12:** `jti` is unique for each presentation, and a relying party may use `iat` to restrict the time frame in which it accepts the result (§3.6).
-- **PaSO:** The Authorizing Party verifies that `jti` is unique and should keep a replay cache. It cannot check that the nonce was fresh, so it should also reject a proof older than a maximum age ([Verify §3][verify]).
-- **Why it matters:** The party that authorises the payment has its own rule against a proof being submitted twice.
+- **Simple profile, for every wallet.** A request carries one transaction data entry for one credential query. The user picks among the matching credentials, and the wallet shows the transaction as rendered for the selected one ([Core §7.3][core]).
+- **Advanced profile, optional.** A request carries several entries and uses the credential sets of the query language ([Core §7.4][core]).
+    - The alternatives have to be transposable: they decompose into independent choices, so that a selection in one never restricts another. A wallet stops when they do not ([Core §7.4.1][core]).
+    - Exactly one PaSO credential is presented ([Core §7.4.1][core]).
+    - For the selected credential, the first compatible entry in the order of the request applies. A relying party can thereby offer a newer version of a type first and an older one as a fallback ([Core §7.4.2][core]).
+    - An entry can be conditional: it applies only when the user also presents another credential ([Core §7.4.3][core]).
+- **In both.** The display follows the selection, and the proof carries the hash of the one entry that applied ([Core §6.1, §7.4.2][core]). Core Annex A.5 to A.8 give worked examples.
 
-## 4 Where PaSO deliberately departs, and why
+### 3.7 Replay of a transaction
 
-The points in this section are not refinements. Here PaSO decides differently from TS12, and a wallet, a relying party or a bank that implements one of the two does not thereby implement the other. A PaSO wallet recognises PaSO transaction data by the prefix `urn:paso:sca:` of its type ([Core §5.2][core]). A TS12 wallet recognises an SCA Attestation by the `category` of its type metadata (TS12 §3). The metadata channel and the claims of the proof differ as well. Each point gives PaSO's reason.
+**The issue.** For each transaction, a TS12 wallet adds to its general log the transaction identifier, the name of the transaction type, the payee name and the legal name of a PISP or AISP (§5.3). The request, the metadata and labels in force, and the language shown are not among the logged items.
 
-### 4.1 Unsigned requests
+**Question to the authors of TS12.** With which records can a user or a bank reconstruct, months later, what was requested, what the consent screen showed and what was signed?
 
-- **TS12:** Signed requests are recommended ("SHOULD"). When a request is not signed, the wallet warns the user and requires explicit confirmation before it continues (§3.1).
-- **PaSO:** The relying party signs the request, and the wallet rejects an unsigned PaSO request ([Core §3][core]).
-- **Why:** A warning leaves the judgement about the sender to the user and leaves no evidence of who asked. In PaSO the integrity of the request is part of the evidence ([Introduction §3.2][intro]), and later steps rest on the relying party's signing key: it signs the proof package ([Verify §2.2][verify]), and the right to supply ad-hoc metadata is tied to the authenticated client ([Metadata §5.3][metadata]).
+**How PaSO handles it.** A PaSO wallet keeps what is needed to reconstruct a transaction.
 
-### 4.2 Authentication methods
+- For each transaction, completed or not: the request as received, the presentation as delivered, the risk signals parameter, every external resource that was fetched with its content and integrity value, the time, and the version of the wallet ([Log §3][log]).
+- For each credential: every signed metadata document that was used in a presentation, in all its language variants ([Log §2][log]).
+- The proof itself records the locale and the metadata that were used ([Core §6.1][core]).
+- From this, a wallet should offer a replay of the request exactly as it happened, with the credential choices the user made. For a statically rendered type, the replay reproduces the screen of the recorded wallet version in the recorded language ([Log §5][log]).
 
-- **TS12:** The `amr` claim is required in every presentation. It lists at least two authentication factors that the wallet applied, to satisfy the traceability requirements of the PSD2 regulatory technical standards (§3.6).
-- **PaSO:** The wallet does not report authentication methods. The Credential Rulebook specifies how the credential key is protected and which user authentication releases it. User authentication is required for each use of the key, and the Attestation Provider verifies these requirements at issuance, for example through a key attestation ([Core §4.2][core]). The methods are neither a claim of the proof nor a risk signal ([Core §6.1][core], [Risk Signal Registry §1.2][registry]).
-- **Why:** The authentication methods are a property of the key, fixed and verified at issuance. A report by the wallet with each transaction is a statement of the wallet about itself and adds no evidence to that verification.
+### 3.8 Static and dynamic transaction data
 
-### 4.3 Response mode
+**The issue.** TS12 defines four data schemas in the document itself (§4.3.1 to §4.3.4). All four are processed in the same way: a schema validates the data, and the labels come from the attestation's metadata (§3.2, §3.3.1). A schema defines the structure of the data. The wording of the consent screen, what confirming means and what the ASPSP checks are not part of it. TS12 has no separate path for transaction types that are not standardised.
 
-- **TS12:** `response_mode` is a required claim of the Key Binding JWT (§3.6).
-- **PaSO:** The response mode is a risk signal type. It is sent in the risk signals container when a risk signal profile requires it ([Core §6.1][core], [Risk Signal Registry][registry]).
-- **Why:** It is an observation for the risk assessment, not part of what the user consented to. As a risk signal it is encrypted to the Authorizing Party and can be deleted after use.
+**Question to the authors of TS12.** For a standardised type such as a payment, where are the wording of the consent screen, the meaning of the confirmation and the checks of the ASPSP defined, so that a payment looks the same and is verified the same everywhere? And how is a type treated that is not standardised?
 
-### 4.4 Type identifiers
+**How PaSO handles it.** PaSO distinguishes two cases. The transaction type decides which one applies; no party chooses ([View §5.1][view]).
 
-- **TS12:** A transaction type is identified by a URI that the attestation provider chooses. The built-in schemas are named `urn:eudi:sca:payment:1` and similar (§2.3, §4.3).
-- **PaSO:** Every type is named `urn:paso:sca:<domain>:<suffix>:<version>` ([Core §5.2][core]).
-- **Why:** The owner and the version of a type can be read from its identifier, which is what the rules on immutability and versioned fallback build on ([Core §5.3][core]).
+- **Statically defined, by a rulebook.** A Transaction Data Type Rulebook with a Static Presentation section defines the type completely: the meaning of each claim, what is displayed and how prominently, what the affirmative and the denial action mean, and the exact strings in each language ([Core §5.3][core], [View §5][view]). It also defines what the authorising bank verifies. A wallet builds the rulebook in ([Core §5.5][core]), and the issuer's metadata lists the type without any display data ([Metadata §3][metadata]). Basic Payments is the example: it fixes the screen in three languages and has the bank check the payee's identifier against a public register ([Payment rulebook §2, §3][payment]).
+- **Dynamically supplied.** Every other type is rendered generically from metadata, which comes from the issuer's signed metadata or, in the ad-hoc mode of Section 3.4, with the request ([View §2][view], [Metadata §3, §5][metadata]). Every wallet supports this ([View §1.1][view]).
+- **Outside the specification.** Rulebooks are separate documents with versioned identifiers, and a published type does not change ([Core §5.2, §5.3][core]). A new standardised use case is a new rulebook, not a new version of the specification.
 
-### 4.5 Metadata channel
+### 3.9 What the consent screen must show
 
-- **TS12:** `transaction_data_types` is a parameter of the SD-JWT VC type metadata. Its schema, claim metadata and UI labels are embedded or referenced by URI (§2.3, §4.1).
-- **PaSO:** `transaction_data_types` is part of the OpenID4VCI credential metadata, served as a signed JWT from the `credential_metadata_uri` ([Metadata §2–§4][metadata]). SD-JWT VC type metadata may be used only to display the credential itself, and only when integrity-verified ([Metadata §9][metadata]).
-- **Why:** Unsigned metadata cannot serve as evidence ([Metadata §1.1][metadata]), and one channel works the same way for SD-JWT VC and mdoc credentials.
+**The issue.** TS12 requires the wallet to display the transaction "in a clear, understandable and accurate manner" (§3.3.1). The issuer assigns each parameter one of four levels: a level 3 parameter may sit on a supplementary screen that the user has to open, a level 4 parameter may be omitted, and level 3 is the default. Maximum lengths exist for the four UI labels only (§3.3.3). TS12 does not specify how a value is formatted, whether a long label or value may be cut, which characters a label may contain, or how many values one screen may carry.
 
-### 4.6 Payload validation
+**Question to the authors of TS12.** Which rules make sure that two wallets show the same transaction in a comparable way: how amounts and dates are formatted, what happens to a long label or value, which characters are allowed, and what the user must have seen before the confirmation can be given?
 
-- **TS12:** The wallet validates the payload against a JSON Schema that the metadata embeds or references, or against a built-in type (§3.2, §4.1).
-- **PaSO:** There is no JSON Schema. A payload conforms when every field is covered by the claims metadata, all required fields are present and all values match their value types. Where the wallet implements the rulebook of the type, the payload is checked against the rulebook as well ([Core §7.5][core]).
-- **Why:** One description serves validation and display, so a payload cannot contain a field that the metadata does not describe.
+**How PaSO handles it.** PaSO states what is displayed and how.
 
-### 4.7 Transaction data hash
+- **What.** A claim is either relevant to consent, and then has display information, or an internal value. Every claim with display information and every UI element has been shown before the confirmation action is enabled. The denial action is available at all times ([View §2][view], [Metadata §3.1][metadata]).
+- **In full.** A wallet never truncates a label or a value. Each has a maximum length, a wallet is able to show anything within the limits in full, and a transaction that exceeds them is not processed ([View §2, §3.1][view], [Metadata §3.3][metadata]).
+- **Formatting.** Each displayed value has a value type that fixes how it is formatted: an amount with its currency, a date, a frequency, an image, a URL, a long text. Every wallet supports all value types ([View §3][view]).
+- **Limits.** Labels are plain text without control characters or directional overrides ([Metadata §3.3][metadata]). A transaction shows at most ten values, in the order of the metadata, and at most one long text, which has a view of its own that the user opens before confirming ([View §2, §3][view]).
+- **Reasons.** The security considerations explain each rule, for example why truncation is prohibited ([View §6][view]).
 
-- **TS12:** The Key Binding JWT carries the `transaction_data_hashes` array and `transaction_data_hashes_alg` of OpenID4VP (§3.6).
-- **PaSO:** The proof carries a single `transaction_data_hash` with `transaction_data_hash_alg`. The OpenID4VP parameters are not used ([Core §6.1][core]).
-- **Why:** Exactly one PaSO credential is presented and exactly one transaction data entry applies to it ([Core §7.4][core]). A single hash names the entry the user approved, and the Authorizing Party receives that entry only ([Verify §2.2][verify]).
+### 3.10 Describing the payload without JSON Schema
 
-### 4.8 Prominence of displayed data
+**The issue.** In TS12 the payload is described twice: by a JSON Schema, embedded or referenced by URI, against which the wallet validates it (§3.2, §4.1), and by claim metadata with paths, from which the wallet takes the labels (§3.3.2). A wallet therefore needs a JSON Schema validator. JSON Schema is a large language with several dialects: a schema can reference further schemas by URL, contain regular expressions and combine subschemas.
 
-- **TS12:** The issuer assigns each parameter one of four levels. A level 3 parameter may be shown on a supplementary screen that the user has to open, a level 4 parameter may be omitted, and the default is level 3 (§3.3.1).
-- **PaSO:** There are no levels. A claim either has display information, and is then shown before the user can confirm, or has none, and is then an internal value that is irrelevant to consent ([Metadata §3.1][metadata], [View §2][view]). For payments, the rulebook fixes the prominence: the amount is the most prominent value, and amount and payee are on the same screen as the confirmation ([Payment rulebook §3.1][payment]).
-- **Why:** Whether a detail matters for consent is a yes-or-no property of the type, not a graded setting under which a relevant detail may stay unseen.
+**Question to the authors of TS12.** Which dialect and which features of JSON Schema does a wallet have to support? May a schema reference further schemas that the wallet has to fetch? And how are the schema and the claim metadata of a type kept consistent?
 
-### 4.9 How transaction types are defined
+**How PaSO handles it.** PaSO does not use JSON Schema.
 
-- **TS12:** Four types are built into every wallet, each defined as a data schema: payment confirmation, login and risk-based authentication, payment account information access, and e-mandate (§4.3). The labels, the action labels and the security hint come from the attestation's metadata and are the same for every transaction of a type (§3.3.3). A login or a risky action is described by a free-text `action` string and an optional service name (§4.3.2).
-- **PaSO:** Two routes take the place of a fixed catalogue.
-    - **Ad-hoc metadata** covers an issuer's own interactions, such as a login, a risky action or a general mandate. A relying party that the issuer authorises in its signed metadata, typically the bank itself, supplies the definition of the type with the request: the fields, their value types and labels, the title, the confirmation label and the security hint ([Metadata §5, §3.2][metadata], [View §3][view]). The definition is bound to one request and can therefore be specific to that transaction ([Metadata §5.5][metadata]). A long text, such as the terms of a mandate, has a value type of its own that the user opens and reads before confirming ([View §3][view]).
-    - **Complete rulebooks** cover statically defined use cases. A Transaction Data Type Rulebook defines the meaning of each claim and whether it is required and displayed. With a Static Presentation section it also defines the display obligations, the meaning of confirming and declining, and the exact wording in each language ([Core §5.3][core], [View §5][view]). It further defines what the Authorizing Party checks ([Verify §3][verify]). Basic Payments is the rulebook published in draft-3 ([Payment rulebook][payment]); further use cases follow the same route.
-- **Why:** Ad-hoc metadata serves a login, a risky action or a mandate better than a fixed schema does: the consent screen fits the action, including a security hint written for it, without a wallet update and without a new credential. A rulebook defines a standardised use case from the data to the screen to the bank's checks, which goes beyond a data schema.
-
-### 4.10 Payment data
-
-- **TS12:** The payment type has a numeric `amount` and a separate `currency`. `payee.id` is an identifier that the payment system understands. Optional parameters express, among others, an execution date, a recurrence and merchant-initiated payments (§4.3.1).
-- **PaSO:** In Basic Payments, `amount` is one string such as `49.99 EUR`. `payee.id` is the payee's national tax identifier or business registry number. The Authorizing Party verifies it against the register and checks that the displayed payee name corresponds to it. A payee logo given as a URL needs an integrity value ([Payment rulebook §1, §2][payment]). Basic Payments describes a single payment; recurring and merchant-initiated payments are not part of this type.
-- **Why:** The payee name the user sees is checked against a public register by the party that authorises the payment, and amount and currency form one value that is displayed and hashed together.
-
-## 5 Questions to the authors of TS12
-
-The following questions arise when TS12 is read with an implementation and a later dispute in mind. They are meant as contributions to the discussion of TS12. Each names the TS12 section that raises it and is followed by the way PaSO settles it. A question does not imply that TS12 could not settle it as well; several could be answered in TS12 itself or in an SCA Attestation Rulebook.
-
-### 5.1 Consent and display
-
-**Q1. How can it be established later which language and which labels the user saw?** (TS12 §3.3.1)
-
-_PaSO's answer:_ The proof records the locale that was shown and an integrity value of the metadata the labels came from ([Core §6.1][core]). The wallet keeps that metadata and the request in its log ([Log §2, §3][log]).
-
-**Q2. A level 4 parameter may be omitted, and a level 3 parameter may sit on a screen the user has to open. The issuer sets the level. Who answers for a parameter the user never saw?** (TS12 §3.3.1)
-
-_PaSO's answer:_ There are no levels. A claim that is relevant to consent has display information and has been shown before the confirmation action is enabled. A claim without display information is an internal value ([View §2][view], [Metadata §3.1][metadata]).
-
-**Q3. Maximum lengths are given for the four UI labels only. May a wallet truncate a long claim label or a long value, and which limits apply to them?** (TS12 §3.3.3)
-
-_PaSO's answer:_ A wallet never truncates. Every label and every displayed value has a maximum length, and a wallet is able to show anything within these limits in full. A transaction that exceeds them is not processed ([View §2, §3.1][view], [Metadata §3.3][metadata]).
-
-**Q4. Labels, titles and hints are free text from the attestation provider. What prevents them from imitating wallet controls, or from hiding text with control or directional characters?** (TS12 §3.3.2, §3.3.3)
-
-_PaSO's answer:_ Labels are plain text without formatting, control characters and directional overrides are prohibited, and wallets should render supplied text so that it cannot be mistaken for their own controls ([Metadata §3.3][metadata], [View §6][view]).
-
-**Q5. Which language does the wallet choose when several are offered and none matches the user's settings exactly, and may a consent screen mix languages?** (TS12 §3.3.2)
-
-_PaSO's answer:_ The wallet selects one locale by a defined lookup and renders the whole screen from it, or entirely from default entries. All labels of a type are provided in the same set of locales ([View §4][view], [Metadata §3.3][metadata]).
-
-**Q6. The claim metadata gives a label and a description. How does a wallet format a date, an amount or a yes-or-no value of a transaction type it was not built for?** (TS12 §3.3.2)
-
-_PaSO's answer:_ Each displayed claim declares a value type, and every wallet supports all value types. A value that does not conform to its type makes the transaction incompatible ([View §3][view]).
-
-### 5.2 Evidence and verification
-
-**Q7. If a wallet may proceed with an unsigned request after a warning, what proves later who asked for the payment?** (TS12 §3.1)
-
-_PaSO's answer:_ Requests are signed, and the wallet rejects an unsigned one ([Core §3][core]).
-
-**Q8. The wallet reports its own authentication methods. How can a verifier check that report, and must the user authenticate for each transaction or may a key that was unlocked earlier sign?** (TS12 §3.6)
-
-_PaSO's answer:_ The methods are not reported. The Credential Rulebook requires user authentication for each use of the key, and the Attestation Provider verifies the protection of the key at issuance ([Core §4.2][core]).
-
-**Q9. In the third-party-requested flow, what does the third party forward to the ASPSP, and how does the ASPSP verify it without the original request?** (TS12 §2.1)
-
-_PaSO's answer:_ The relying party forwards a signed proof package with a defined content, and the Authorizing Party verifies it by a defined procedure that needs no other input ([Core §2][core], [Verify §2, §3][verify]).
-
-**Q10. When a payment is combined with other attestations, such as proof of age, does the ASPSP receive those as well?** (TS12 §3.4)
-
-_PaSO's answer:_ No. The relying party does not forward presentations of other credentials, the query or the request, and the Authorizing Party rejects a package that contains more than is defined ([Verify §2.1, §3][verify]).
-
-**Q11. Who keeps replay state for `jti`, and how old may a proof be when it is verified by a party that did not issue the nonce?** (TS12 §3.6)
-
-_PaSO's answer:_ The Authorizing Party verifies that `jti` is unique and applies a maximum age set by the rulebook or by its policy ([Verify §3][verify]).
-
-**Q12. Integrity protection of the metadata is recommended, not required. Without it, what protects the metadata that defines the consent screen? With it, how does an issuer correct a label without issuing every attestation again?** (TS12 §4.1.2)
-
-_PaSO's answer:_ The metadata is always a signed JWT that the wallet verifies on each use, and it is renewed without a new credential ([Metadata §3, §4, §7, §8][metadata]).
-
-**Q13. Are a transaction identifier and a payee name enough for a user to contest a transaction?** (TS12 §5.3)
-
-_PaSO's answer:_ The wallet keeps the request, the presentation, the metadata and the resolved resources, so that the transaction can be replayed ([Log §2, §3, §5][log]).
-
-**Q14. How do observations that are relevant to risk reach the ASPSP without the merchant being able to read them, and may they be deleted after use?** (TS12 §3.6)
-
-_PaSO's answer:_ Risk signals are encrypted to the Authorizing Party and travel next to the presentation, bound to it by an integrity value. They can be deleted after the risk assessment ([Risk Signals §5, §6.2, §7][risk]).
-
-### 5.3 Governance and evolution
-
-**Q15. Who owns a transaction type identifier, may its meaning change after publication, and how do older and newer attestations transact during a change?** (TS12 §2.3)
-
-_PaSO's answer:_ The identifier names its owner and version, a published type is immutable, and a relying party can offer a newer version with an older one as a fallback ([Core §5.2, §5.3, §7.4.2][core]).
-
-**Q16. How does a bank use the wallet for an interaction outside the four built-in types without waiting for wallet releases?** (TS12 §4.3)
-
-_PaSO's answer:_ Every wallet renders any type from its metadata, and a bank can supply that metadata with the request for its own interactions ([View §2][view], [Metadata §5][metadata], [Introduction §6.3][intro]).
-
-**Q17. A login or a risky action is described by one free-text string, and the security hint is fixed in the attestation's metadata. How does a bank show the details of a specific action as separate, formatted fields, with a security hint written for that action?** (TS12 §4.3.2, §3.3.3)
-
-_PaSO's answer:_ With ad-hoc metadata the bank defines the fields, their value types and labels, and the security hint for the individual transaction ([Metadata §5, §3.2][metadata], [View §3][view]).
-
-**Q18. The payment type is defined as a data schema. Where are the wording of the consent screen, the meaning of confirming and the checks of the ASPSP defined, so that a payment looks the same and is verified the same everywhere?** (TS12 §4.3.1)
-
-_PaSO's answer:_ In the rulebook of the type. Basic Payments fixes the displayed claims, the wording in each language, the meaning of the actions and the verification by the Authorizing Party ([Core §5.3][core], [View §5][view], [Payment rulebook §2, §3][payment]).
-
-**Q19. Who checks that the displayed payee name belongs to the payee identifier?** (TS12 §4.3.1)
-
-_PaSO's answer:_ The Authorizing Party verifies the identifier against the tax authority or business register and decides whether the name corresponds ([Payment rulebook §2][payment]).
-
-### 5.4 Scope
-
-**Q20. What does the wallet show and sign when the user can choose between credentials for which the transaction data differ?** (TS12 §3.4)
-
-_PaSO's answer:_ The wallet displays the entry that applies to the current selection, updates the display when the selection changes, and signs the hash of that one entry ([Core §7.3, §7.4][core]).
-
-**Q21. How will attestations in the mdoc format take part, given that a device MAC cannot be verified by a third party?** (TS12 §1.2)
-
-_PaSO's answer:_ The proof claims are device-signed data elements, and a device signature is required ([Core §6.3][core]).
-
-## 6 Section-by-section mapping
-
-For readers who know TS12, the table shows where each of its sections has its counterpart in PaSO.
-
-| TS12 | PaSO |
-| --- | --- |
-| §1.2 Scope and rulebooks | [Core §1.2, §4, §5][core] |
-| §2.1 Process flows | [Core §2, §3][core], [Introduction §7][intro] |
-| §2.2 SCA Attestations | [Core §1.4, §4][core] |
-| §2.3, §4.1 Attestation metadata | [Metadata §2–§4][metadata] |
-| §2.4, §4.2 Transaction data object | [Core §7.1][core] |
-| §3 Recognising an SCA Attestation | [Core §5.2][core], [Metadata §3][metadata] |
-| §3.1 Disclosure policy and signed request | [Core §3, §4.2][core] |
-| §3.2 Discovery and validation | [Core §7.3–§7.5][core] |
-| §3.3.1 Display message rendering | [View §2, §5][view] |
-| §3.3.2 Claim metadata | [Metadata §3.1][metadata], [View §3][view] |
-| §3.3.3 UI elements catalogue | [Metadata §3.2, §3.3][metadata] |
-| §3.4 Combined presentation | [Core §7.4][core], [Verify §2.1][verify] |
-| §3.5 Request encryption | Not addressed by PaSO; OpenID4VP applies |
-| §3.6 Presentation response | [Core §6][core], [Risk Signals §5][risk] |
-| §4.1.1, §4.1.2 Metadata retrieval and integrity | [Metadata §2, §6–§8][metadata] |
-| §4.3.1 Payment confirmation | [Payment rulebook][payment] |
-| §4.3.2–§4.3.4 Login, account access, e-mandate | Ad-hoc metadata ([Metadata §5][metadata]) with dynamic rendering ([View §2, §3][view]), or a rulebook of the type's owner ([Core §5][core]) |
-| §5.1 Issuance | [Core §1.2, §4.2][core] |
-| §5.2 Revocation | [Verify §3][verify] |
-| §5.3 Transaction log | [Log §2–§5][log] |
+- The payload is described by claims metadata only: a list of claims, each with a path, in the notation that OpenID4VCI and the queries of OpenID4VP already use ([Metadata §3.1][metadata]).
+- A payload conforms when it contains no field outside the listed paths, all mandatory claims are present and every value matches its value type ([Core §7.5][core]).
+- One description serves validation and display, so the two cannot diverge, and a payload cannot carry a field the metadata does not describe.
+- A wallet evaluates no schema language supplied by another party. There are no remote references to resolve, no regular expressions to run and no differences between validators or dialects, which removes a known source of security issues. The size of the description is bounded ([Metadata §3.3][metadata]).
+- Rules that a list of paths cannot express belong in the rulebook of the type. A wallet that implements the rulebook applies them, and the authorising bank verifies the payload against the rulebook ([Core §5.5][core], [Verify §3][verify]).
 
 [ts12]: https://github.com/eu-digital-identity-wallet/eudi-doc-standards-and-technical-specifications/blob/main/docs/technical-specifications/ts12-electronic-payments-SCA-implementation-with-wallet.md
-[intro]: index.md
 [core]: specifications/paso-core.md
 [view]: specifications/paso-view.md
 [metadata]: specifications/proof/paso-proof-metadata.md
@@ -319,4 +195,5 @@ For readers who know TS12, the table shows where each of its sections has its co
 [log]: specifications/proof/paso-proof-log.md
 [risk]: specifications/proof/paso-proof-risk-signals.md
 [registry]: specifications/proof/paso-proof-risk-signal-registry.md
+[default]: rulebooks/risk_profiles/Default.md
 [payment]: rulebooks/transaction_data/Payment.md

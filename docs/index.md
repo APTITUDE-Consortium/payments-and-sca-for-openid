@@ -33,7 +33,7 @@ For payments this open space is the whole problem. Without agreement on it:
 
 PaSO exists to close this gap in a focused, interoperable way.
 
-> **PaSO and TS12.** The European Commission's technical specification TS12, "Specification of Strong Customer Authentication (SCA) Implementation with the Wallet", addresses this gap for the EUDI Wallet: it defines transaction data schemas, display rules and response claims on top of OpenID4VP. PaSO builds on the same foundation and addresses the same concerns — standardized transaction data, mandatory and faithful display, governed consent, and enforced dynamic linking. It goes further in what the proof must contain, how it is verified and how new transaction types are added, and it differs from TS12 in some places, so the two are not interchangeable on the wire. [PaSO and TS12](ts12-comparison.md) compares them in detail.
+> **PaSO and TS12.** The European Commission's technical specification TS12, "Specification of Strong Customer Authentication (SCA) Implementation with the Wallet", addresses this gap for the EUDI Wallet: it defines transaction data schemas, display rules and response claims on top of OpenID4VP. PaSO builds on the same foundation and addresses the same concerns — standardized transaction data, mandatory and faithful display, governed consent, and enforced dynamic linking. It goes further in areas such as credential formats, signed metadata, language handling, risk signals and a bank's own transaction types, and it differs from TS12 in the data that is exchanged, so the two are not interchangeable on the wire. [PaSO and TS12](ts12-comparison.md) compares them issue by issue.
 
 ## 2 What PaSO is
 

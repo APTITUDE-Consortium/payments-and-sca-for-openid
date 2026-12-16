@@ -233,7 +233,7 @@ Draft-3 is compared with the published draft-2. Changes made and then superseded
 
 #### PaSO and TS12
 
-- **New** An informative page compares PaSO with TS12 v1.0.1: the shared foundation, where PaSO goes further, where it deliberately departs, and questions to the authors of TS12 ([PaSO and TS12](ts12-comparison.md)).
+- **New** An informative page compares PaSO with TS12 v1.0.1: the shared foundation, and ten issues, each with a question to the authors of TS12 and the way PaSO handles it ([PaSO and TS12](ts12-comparison.md)).
 
 #### Removed
 

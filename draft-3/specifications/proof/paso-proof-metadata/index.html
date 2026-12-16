@@ -1839,7 +1839,7 @@
 </ul>
 <p>Revoking an authorisation also requires rotating the signed credential metadata JWT. Wallets may continue to rely on a previously verified JWT until its <code>exp</code>, so that <code>exp</code> bounds how long a removed or compromised client remains authorised.</p>
 <p>Because ad-hoc metadata is part of the Authorization Request, it is bound to that request's <code>nonce</code> and cannot be replayed in another transaction. It can therefore be specific to a single transaction.</p>
-<p>Together with Section 3, this mechanism lets an Attestation Provider reserve transaction data types: types it does not publish in the signed credential metadata are usable only by the Relying Parties listed in <code>adhoc_metadata_clients</code>. A typical case is a bank acting as Attestation Provider, Relying Party, and Authorizing Party. It uses unpublished transaction data types for its own transactions, while third-party Relying Parties use the published ones. As the Authorizing Party, the bank also receives the signed Authorization Request in the proof package and can confirm which metadata was displayed.</p>
+<p>Together with Section 3, this mechanism lets an Attestation Provider reserve transaction data types: types it does not publish in the signed credential metadata are usable only by the Relying Parties listed in <code>adhoc_metadata_clients</code>. A typical case is a bank acting as Attestation Provider, Relying Party, and Authorizing Party. It uses unpublished transaction data types for its own transactions, while third-party Relying Parties use the published ones. As the Authorizing Party, the bank does not receive the Authorization Request ([PaSO Proof Verify] Section 2.1). It receives the matched <code>transaction_data</code> entry in the proof package ([PaSO Proof Verify] Section 2.2). That entry carries the ad-hoc metadata and is bound by <code>transaction_data_hash</code>, so the bank can confirm which metadata was displayed.</p>
 <h2 id="6-storage-and-handling">6 Storage and Handling</h2>
 <p>The Wallet <strong>SHALL</strong> persist signed credential metadata JWTs in their signed form and <strong>SHALL NOT</strong> persist the decoded credential metadata. The Wallet <strong>MAY</strong> store multiple signed metadata JWTs per credential to cover different locales. Each time the Wallet loads a metadata JWT from storage, it <strong>SHALL</strong> perform the full verification procedure defined in Section 7.</p>
 <p>If a stored metadata JWT fails verification upon loading (e.g., due to expiry or corruption), the Wallet <strong>SHALL</strong> discard it and re-fetch and verify it per Section 7. The Wallet <strong>SHALL NOT</strong> proceed with any PaSO operation for that credential until a valid metadata JWT is obtained, and <strong>SHALL NOT</strong> use dynamic rendering for that credential unless locale selection per [PaSO View] Section 4 succeeds for that metadata JWT.</p>
@@ -1886,6 +1886,10 @@
 <tr>
 <td>[PaSO View]</td>
 <td><a href="../../paso-view/">PaSO View</a></td>
+</tr>
+<tr>
+<td>[PaSO Proof Verify]</td>
+<td><a href="../paso-proof-verify/">PaSO Proof: Verify Module</a></td>
 </tr>
 <tr>
 <td>[PaSO Risk Signals]</td>

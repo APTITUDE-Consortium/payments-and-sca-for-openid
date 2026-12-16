@@ -176,6 +176,7 @@ Draft-3 is compared with the published draft-2. Changes made and then superseded
 - **Clarified** The Annex examples list Payment as an empty object. The examples of dynamic rendering and of ad-hoc metadata use an issuer-defined transfer type, `urn:paso:sca:com.example.bank:transfer:1` ([Metadata Annex A](specifications/proof/paso-proof-metadata.md)).
 - **Clarified** Display metadata for SD-JWT VC credentials, previously in the SD-JWT VC and SVG module, is now here: integrity-verified Type Metadata may be used for display, in the priority order of OpenID4VCI §12.2.4 ([Metadata §9](specifications/proof/paso-proof-metadata.md)).
 - **Clarified** Annex A.7 publishes the risk signals encryption key of the Authorizing Party ([Metadata Annex A](specifications/proof/paso-proof-metadata.md), [Risk Signals §7.3](specifications/proof/paso-proof-risk-signals.md)).
+- **Clarified** The security considerations for ad-hoc metadata no longer state that the Authorizing Party receives the Authorization Request. It confirms which metadata was displayed from the matched `transaction_data` entry in the proof package ([Metadata §5.5](specifications/proof/paso-proof-metadata.md), [Verify §2.1, §2.2](specifications/proof/paso-proof-verify.md)).
 
 #### Verify Module
 

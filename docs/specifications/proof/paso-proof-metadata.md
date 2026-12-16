@@ -213,7 +213,7 @@ Revoking an authorisation also requires rotating the signed credential metadata 
 
 Because ad-hoc metadata is part of the Authorization Request, it is bound to that request's `nonce` and cannot be replayed in another transaction. It can therefore be specific to a single transaction.
 
-Together with Section 3, this mechanism lets an Attestation Provider reserve transaction data types: types it does not publish in the signed credential metadata are usable only by the Relying Parties listed in `adhoc_metadata_clients`. A typical case is a bank acting as Attestation Provider, Relying Party, and Authorizing Party. It uses unpublished transaction data types for its own transactions, while third-party Relying Parties use the published ones. As the Authorizing Party, the bank also receives the signed Authorization Request in the proof package and can confirm which metadata was displayed.
+Together with Section 3, this mechanism lets an Attestation Provider reserve transaction data types: types it does not publish in the signed credential metadata are usable only by the Relying Parties listed in `adhoc_metadata_clients`. A typical case is a bank acting as Attestation Provider, Relying Party, and Authorizing Party. It uses unpublished transaction data types for its own transactions, while third-party Relying Parties use the published ones. As the Authorizing Party, the bank does not receive the Authorization Request ([PaSO Proof Verify] Section 2.1). It receives the matched `transaction_data` entry in the proof package ([PaSO Proof Verify] Section 2.2). That entry carries the ad-hoc metadata and is bound by `transaction_data_hash`, so the bank can confirm which metadata was displayed.
 
 ## 6 Storage and Handling
 
@@ -261,6 +261,7 @@ When displaying a PaSO Credential in [SD-JWT-VC] format, the Wallet **SHALL** re
 |-------------|----------------------------------------------------------------------------------------------------------------------------|
 | [PaSO Core] | [PaSO Core](../paso-core.md)                                                                                               |
 | [PaSO View] | [PaSO View](../paso-view.md)                                                                                               |
+| [PaSO Proof Verify] | [PaSO Proof: Verify Module](paso-proof-verify.md)                                                                  |
 | [PaSO Risk Signals] | [PaSO Proof: Risk Signals Module](paso-proof-risk-signals.md)                                                      |
 | [OID4VP]    | [OpenID for Verifiable Presentations 1.0](https://openid.net/specs/openid-4-verifiable-presentations-1_0.html)             |
 | [OID4VCI]   | [OpenID for Verifiable Credential Issuance 1.0](https://openid.net/specs/openid-4-verifiable-credential-issuance-1_0.html) |

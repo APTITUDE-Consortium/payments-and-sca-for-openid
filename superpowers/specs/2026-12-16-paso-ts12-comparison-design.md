@@ -47,6 +47,27 @@ Reading of the purpose (my call, not contradicted by the user): the page positio
 6. **Questions to the authors of TS12.** Each question names the TS12 section that raises it and gives PaSO's answer with a link.
 7. **Section-by-section mapping table** for implementers: TS12 section → PaSO document and section.
 
+## Revision after the user's review (2026-12-16)
+
+The user reviewed the first version, kept the intro and the shared foundation, and found the rest too detailed. Sections 3 to 6 above (advances, departures, questions, mapping table) are replaced by one section with ten issues *(list and wording of the issues set by the user)*. Each issue has three parts, in this order: the issue with its TS12 sections, a question to the authors of TS12 on how to solve or handle it, and how PaSO tackles it.
+
+1. PaSO is format agnostic; TS12 builds on SD-JWT VC features.
+2. PaSO verifies metadata through signatures and certificates; TS12 uses integrity hashes, which force re-issuance on change.
+3. PaSO specifies language and locale handling and records the language used; TS12 does not.
+4. PaSO's ad-hoc mode lets a bank adapt the consent dialog to every SCA use case, including the labels, and define its own types. Banks cover up to several hundred use cases, each with its own data schema, wording and translations *(the user's statement; no source is cited)*.
+5. PaSO defines risk signals and their processing; TS12 has none.
+6. PaSO specifies credential sets combined with alternative transaction data (transposability and so on); TS12 leaves this open.
+7. PaSO enables the full replay of every transaction; TS12 does not.
+8. PaSO distinguishes statically defined transaction data (rulebook) from dynamically supplied transaction data; TS12 defines four inline data schemas.
+9. PaSO gives clear guidance on what is displayed in the consent dialog and how; TS12 leaves much to interpretation.
+10. PaSO does not rely on JSON Schema; it uses the path notation of OpenID4VCI and OpenID4VP, which reduces complexity and avoids potential security issues.
+
+Calls made in the revision:
+
+- **The "In brief" table follows the ten issues,** so the opening does not promise points the page no longer covers (unsigned requests, verification by the bank).
+- **The departures section and the mapping table are dropped.** One sentence in "In brief" still says that the two are not interchangeable.
+- **TS12 is stated precisely where the user's shorthand is broader:** TS12 has two fixed response claims but no risk signal framework; TS12 lets an attestation provider list its own types, but only in the attestation's metadata and with optional wallet support.
+
 ## Other edits
 
 - **Introduction, the note in "The gap OpenID4VP leaves open".** It alludes to TS12 without naming it and calls PaSO "an alternative" to be used "in its place". Reworded to name TS12, to match the framing of the new page, and to link to it.

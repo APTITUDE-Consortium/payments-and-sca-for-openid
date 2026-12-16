@@ -13,7 +13,7 @@ When a person pays online, the bank must make sure that it is really its custome
 **What PaSO adds.** PaSO starts from the same idea and follows it through to the points that count when something goes wrong or something new is needed: what exactly the person saw, who checks the proof and with what, what remains as evidence, and how a new kind of transaction reaches every wallet. It makes rules precise that TS12 leaves open, and it adds parts that TS12 places outside its scope, above all the hand-over of the proof to the bank.
 
 | Question | TS12 | PaSO |
-|---|---|---|
+| --- | --- | --- |
 | Who may ask the wallet for a payment? | A signed request is recommended. An unsigned one leads to a warning and can still go ahead if the person agrees. | Only a signed request is processed. |
 | What does the person see? | Labels supplied by the bank, ranked by importance. Less important details may sit on a second screen or be left out. | For payments, the same wording in every wallet. Everything that matters for the decision is shown in full before the person can confirm. |
 | Who checks the proof? | The party that asked for it. The hand-over to the bank is left open. | The bank checks it independently, from a defined package. |
@@ -29,7 +29,7 @@ In a few places PaSO does not refine TS12 but decides differently. Section 4 lis
 PaSO takes its foundation from TS12. Both build on OpenID for Verifiable Presentations, and the ideas in the following table are the same in both documents. Section references are to TS12 v1.0.1 and to the PaSO draft-3 documents.
 
 | Shared idea | TS12 | PaSO |
-|---|---|---|
+| --- | --- | --- |
 | A credential issued by the payment service provider, bound to the wallet and presented for Strong Customer Authentication | §2.1, §2.2 | [Core §1.4, §2][core] |
 | Dynamic linking through the OpenID4VP `transaction_data` parameter, extended with a `payload` object that carries the transaction details | §2.4, §4.2 | [Core §7.1][core] |
 | The issuer's metadata lists, in `transaction_data_types`, the transaction types a credential may be used with | §2.3, §4.1 | [Metadata §3][metadata] |
@@ -151,7 +151,7 @@ The points in this section are not refinements. Here PaSO decides differently fr
 
 ### 4.5 Metadata channel
 
-- **TS12:** `transaction_data_types` is a parameter of the SD-JWT VC type metadata, embedded or referenced by URI (§2.3, §4.1).
+- **TS12:** `transaction_data_types` is a parameter of the SD-JWT VC type metadata. Its schema, claim metadata and UI labels are embedded or referenced by URI (§2.3, §4.1).
 - **PaSO:** `transaction_data_types` is part of the OpenID4VCI credential metadata, served as a signed JWT from the `credential_metadata_uri` ([Metadata §2–§4][metadata]). SD-JWT VC type metadata may be used only to display the credential itself, and only when integrity-verified ([Metadata §9][metadata]).
 - **Why:** Unsigned metadata cannot serve as evidence ([Metadata §1.1][metadata]), and one channel works the same way for SD-JWT VC and mdoc credentials.
 
@@ -175,7 +175,7 @@ The points in this section are not refinements. Here PaSO decides differently fr
 
 ### 4.9 How transaction types are defined
 
-- **TS12:** Four types are built into every wallet, each defined as a data schema: payment confirmation, login and risk-based authentication, payment account information access, and e-mandate (§4.3). The labels, the action labels and the security hint come from the attestation's metadata and are the same for every transaction of a type (§3.3.3). A login or a risky action is described by one free-text `action` string (§4.3.2).
+- **TS12:** Four types are built into every wallet, each defined as a data schema: payment confirmation, login and risk-based authentication, payment account information access, and e-mandate (§4.3). The labels, the action labels and the security hint come from the attestation's metadata and are the same for every transaction of a type (§3.3.3). A login or a risky action is described by a free-text `action` string and an optional service name (§4.3.2).
 - **PaSO:** Two routes take the place of a fixed catalogue.
     - **Ad-hoc metadata** covers an issuer's own interactions, such as a login, a risky action or a general mandate. A relying party that the issuer authorises in its signed metadata, typically the bank itself, supplies the definition of the type with the request: the fields, their value types and labels, the title, the confirmation label and the security hint ([Metadata §5, §3.2][metadata], [View §3][view]). The definition is bound to one request and can therefore be specific to that transaction ([Metadata §5.5][metadata]). A long text, such as the terms of a mandate, has a value type of its own that the user opens and reads before confirming ([View §3][view]).
     - **Complete rulebooks** cover statically defined use cases. A Transaction Data Type Rulebook defines the meaning of each claim and whether it is required and displayed. With a Static Presentation section it also defines the display obligations, the meaning of confirming and declining, and the exact wording in each language ([Core §5.3][core], [View §5][view]). It further defines what the Authorizing Party checks ([Verify §3][verify]). Basic Payments is the rulebook published in draft-3 ([Payment rulebook][payment]); further use cases follow the same route.
@@ -184,7 +184,7 @@ The points in this section are not refinements. Here PaSO decides differently fr
 ### 4.10 Payment data
 
 - **TS12:** The payment type has a numeric `amount` and a separate `currency`. `payee.id` is an identifier that the payment system understands. Optional parameters express, among others, an execution date, a recurrence and merchant-initiated payments (§4.3.1).
-- **PaSO:** In Basic Payments, `amount` is one string such as `49.99 EUR`. `payee.id` is the payee's national tax identifier or business registry number. The Authorizing Party verifies it against the register and checks that the displayed payee name corresponds to it. A payee logo needs an integrity value ([Payment rulebook §1, §2][payment]). Basic Payments describes a single payment; recurring and merchant-initiated payments are not part of this type.
+- **PaSO:** In Basic Payments, `amount` is one string such as `49.99 EUR`. `payee.id` is the payee's national tax identifier or business registry number. The Authorizing Party verifies it against the register and checks that the displayed payee name corresponds to it. A payee logo given as a URL needs an integrity value ([Payment rulebook §1, §2][payment]). Basic Payments describes a single payment; recurring and merchant-initiated payments are not part of this type.
 - **Why:** The payee name the user sees is checked against a public register by the party that authorises the payment, and amount and currency form one value that is displayed and hashed together.
 
 ## 5 Questions to the authors of TS12
@@ -207,7 +207,7 @@ _PaSO's answer:_ A wallet never truncates. Every label and every displayed value
 
 **Q4. Labels, titles and hints are free text from the attestation provider. What prevents them from imitating wallet controls, or from hiding text with control or directional characters?** (TS12 §3.3.2, §3.3.3)
 
-_PaSO's answer:_ Labels are plain text without formatting, control characters and directional overrides are prohibited, and the wallet keeps its own controls distinct from supplied text ([Metadata §3.3][metadata], [View §6][view]).
+_PaSO's answer:_ Labels are plain text without formatting, control characters and directional overrides are prohibited, and wallets should render supplied text so that it cannot be mistaken for their own controls ([Metadata §3.3][metadata], [View §6][view]).
 
 **Q5. Which language does the wallet choose when several are offered and none matches the user's settings exactly, and may a consent screen mix languages?** (TS12 §3.3.2)
 
@@ -261,7 +261,7 @@ _PaSO's answer:_ The identifier names its owner and version, a published type is
 
 _PaSO's answer:_ Every wallet renders any type from its metadata, and a bank can supply that metadata with the request for its own interactions ([View §2][view], [Metadata §5][metadata], [Introduction §6.3][intro]).
 
-**Q17. A login or a risky action is one free-text string, and the security hint is fixed in the attestation's metadata. How does a bank show the details of a specific action as separate, formatted fields, with a security hint written for that action?** (TS12 §4.3.2, §3.3.3)
+**Q17. A login or a risky action is described by one free-text string, and the security hint is fixed in the attestation's metadata. How does a bank show the details of a specific action as separate, formatted fields, with a security hint written for that action?** (TS12 §4.3.2, §3.3.3)
 
 _PaSO's answer:_ With ad-hoc metadata the bank defines the fields, their value types and labels, and the security hint for the individual transaction ([Metadata §5, §3.2][metadata], [View §3][view]).
 
@@ -288,7 +288,7 @@ _PaSO's answer:_ The proof claims are device-signed data elements, and a device 
 For readers who know TS12, the table shows where each of its sections has its counterpart in PaSO.
 
 | TS12 | PaSO |
-|---|---|
+| --- | --- |
 | §1.2 Scope and rulebooks | [Core §1.2, §4, §5][core] |
 | §2.1 Process flows | [Core §2, §3][core], [Introduction §7][intro] |
 | §2.2 SCA Attestations | [Core §1.4, §4][core] |

@@ -33,7 +33,7 @@ For payments this open space is the whole problem. Without agreement on it:
 
 PaSO exists to close this gap in a focused, interoperable way.
 
-> **A note on standardization layers.** Other initiatives have approached parts of this gap — for example, by defining a fixed set of transaction-data schemas and mandatory display rules layered onto OpenID4VP. PaSO is an alternative that addresses the *same* concerns — standardized transaction data, mandatory and faithful display, governed consent, and enforced dynamic linking — but does so through a different and more general mechanism: generic rendering driven by signed metadata, versioned type identifiers, governance rulebooks, and a verifiable proof package. Where a solution design might otherwise rely on such a fixed-schema layer, PaSO is intended to be used in its place to provide these capabilities.
+> **PaSO and TS12.** The European Commission's technical specification TS12, "Specification of Strong Customer Authentication (SCA) Implementation with the Wallet", addresses this gap for the EUDI Wallet: it defines transaction data schemas, display rules and response claims on top of OpenID4VP. PaSO builds on the same foundation and addresses the same concerns — standardized transaction data, mandatory and faithful display, governed consent, and enforced dynamic linking. It goes further in what the proof must contain, how it is verified and how new transaction types are added, and it differs from TS12 in some places, so the two are not interchangeable on the wire. [PaSO and TS12](ts12-comparison.md) compares them in detail.
 
 ## 2 What PaSO is
 

@@ -123,6 +123,7 @@ Draft-3 is compared with the published draft-2. Changes made and then superseded
 - **Clarified** The holder binding proof no longer lists the Wallet version ([Introduction §4.1](index.md)).
 - **Clarified** The third-party sequence diagram shows the risk signals beside the proof package as always encrypted to the authorizing party ([Introduction §7.2](index.md)).
 - **Clarified** The advanced profile bullet mentions conditional entries ([Introduction §5](index.md)).
+- **Clarified** The note on other standardization layers names TS12 and links to the comparison ([Introduction §1.2](index.md)).
 
 #### PaSO Core
 
@@ -229,6 +230,10 @@ Draft-3 is compared with the published draft-2. Changes made and then superseded
 
 - **Breaking** Only Wallets that implement the profile can be used for types that reference it. A tighter `max_age` requires an additional profile instead of an enumeration, and `unsupported` is among the reported statuses ([Default](rulebooks/risk_profiles/Default.md)).
 - **Clarified** The `encrypted` member is removed; encryption no longer depends on the profile ([Default](rulebooks/risk_profiles/Default.md)).
+
+#### PaSO and TS12
+
+- **New** An informative page compares PaSO with TS12 v1.0.1: the shared foundation, where PaSO goes further, where it deliberately departs, and questions to the authors of TS12 ([PaSO and TS12](ts12-comparison.md)).
 
 #### Removed
 

@@ -193,6 +193,7 @@ For PaSO Credentials in [mdoc] format, the Wallet **SHALL** include device authe
 PaSO extends the [OID4VP] `transaction_data` entry with the following parameter:
 
 - **`payload`**: **REQUIRED**. A JSON object containing the transaction details. The structure is defined by the applicable Transaction Data Type Rulebook for the matching `type`.
+- **`requires`**: **OPTIONAL**. A non-empty array of credential query identifiers. The entry applies only when the user has also selected a credential for each of them (Section 7.4.3). A Wallet **SHALL** reject a request in which `requires` is present but is not a non-empty array of distinct strings.
 
 ### 7.2 Locale Selection
 
@@ -202,7 +203,7 @@ For dynamic rendering, locale selection **SHALL** follow [PaSO View] Section 4. 
 
 The simple profile is the minimum PaSO transaction data processing mode and a minimal subset of the advanced profile. All Wallets supporting PaSO **SHALL** implement the simple profile. A Wallet implementing the advanced profile is fully compatible with requests made in the simple profile.
 
-In the simple profile, the presentation request contains exactly one PaSO-targeted `transaction_data` entry, identified by a `type` starting with `urn:paso:sca:`, whose `credential_ids` **SHALL** contain exactly one credential query identifier; that credential query **SHALL NOT** set `multiple` to `true` ([OID4VP] Section 6.1). When `credential_sets` are used, that credential query identifier **SHALL** appear in every option of every credential set that references it, and at least one such credential set **SHALL** be required; the options **SHALL** be transposable as defined in Section 7.4.1. A request that does not meet these conditions is not in the simple profile (Section 7.4).
+In the simple profile, the presentation request contains exactly one PaSO-targeted `transaction_data` entry, identified by a `type` starting with `urn:paso:sca:`, whose `credential_ids` **SHALL** contain exactly one credential query identifier; that credential query **SHALL NOT** set `multiple` to `true` ([OID4VP] Section 6.1), and the entry **SHALL NOT** carry `requires` (Section 7.1). When `credential_sets` are used, that credential query identifier **SHALL** appear in every option of every credential set that references it, and at least one such credential set **SHALL** be required; the options **SHALL** be transposable as defined in Section 7.4.1. A request that does not meet these conditions is not in the simple profile (Section 7.4).
 
 The Wallet **SHALL**:
 
@@ -250,19 +251,39 @@ A presentation request **MAY** combine PaSO Credentials with non-PaSO credential
 
 #### 7.4.2 Discovery and Validation
 
-The user selects exactly one PaSO Credential, from the PaSO slot (Section 7.4.1). After resolution, exactly one `transaction_data` entry **SHALL** apply to that credential. The presentation request **MAY** contain multiple PaSO-targeted `transaction_data` entries provided they conform to the rules in Section 7.4.1.
+The user selects exactly one PaSO Credential, from the PaSO slot (Section 7.4.1). After resolution, exactly one `transaction_data` entry **SHALL** apply to that credential under the user's current selection (Section 7.4.3). The presentation request **MAY** contain multiple PaSO-targeted `transaction_data` entries provided they conform to the rules in Section 7.4.1.
 
 For the PaSO-targeted entries, the Wallet **SHALL** perform the following steps:
 
 1. The Wallet **SHALL** identify all credentials matching the presentation request that are PaSO Credentials. A credential is a candidate for a PaSO-targeted `transaction_data` entry if the credential matches a credential query whose identifier is listed in that entry's `credential_ids`.
-2. For each candidate credential, the Wallet **SHALL** select the first PaSO-targeted `transaction_data` entry (in array order) that targets that credential via `credential_ids` and is compatible with it per Section 7.5, evaluating the conditions of Section 7.5 in order. If no entry is compatible, the credential **SHALL** be excluded.
+2. For each candidate credential, the Wallet **SHALL** select the first PaSO-targeted `transaction_data` entry (in array order) that targets that credential via `credential_ids`, whose `requires`, if present, is satisfied by the user's current selection (Section 7.4.3), and that is compatible with it per Section 7.5, evaluating the conditions of Section 7.5 in order. If no entry that targets the credential is compatible with it, the credential **SHALL** be excluded. If compatible entries exist but none has its `requires` satisfied, the credential is not excluded, and Section 7.4.3 applies.
 3. For each candidate credential, where resolution or verification of an external resource (Section 7.5, condition 4) fails for the selected entry, the entry is incompatible and the Wallet **SHALL** resume the selection in step 2 for the affected credential, continuing with the next `transaction_data` entry in array order that targets that credential. If no compatible entry remains for the credential, the credential **SHALL** be excluded.
 4. If at any point during the processing of this section no compatible credentials remain, the Wallet **SHALL** cease processing and inform the user.
 5. The Wallet **SHALL** present the remaining compatible credentials as alternatives to the user. For the initially selected credential, the Wallet **SHALL** display the `transaction_data` entry matched in step 2.
-6. If the user selects a different credential, the Wallet **SHALL** display the `transaction_data` entry matched for that credential in step 2. When the matched `transaction_data` entry differs between credentials, the displayed content **SHALL** update accordingly.
+6. If the user selects a different credential, or changes the selection in another slot, the Wallet **SHALL** display the `transaction_data` entry that step 2 selects for the new selection. When that entry differs from the one displayed, the displayed content **SHALL** update accordingly.
 7. If the user consents, the Wallet **MAY** proceed with the presentation.
 
 The first-match rule of step 2 allows a Relying Party to provide versioned transaction data: a newer `type` can be listed first in the `transaction_data` array, with an older `type` as a fallback for credentials that do not yet support it (Annex A.7).
+
+#### 7.4.3 Conditional Entries
+
+A PaSO-targeted `transaction_data` entry that carries `requires` (Section 7.1) is **conditional**. It applies only when the user has also selected a credential for each credential query identifier in `requires`. A Relying Party can thereby make the transaction data, such as the amount, depend on whether the user presents another credential (Annex A.8).
+
+When any PaSO-targeted entry is conditional, the presentation request **SHALL** meet the following conditions:
+
+- The DCQL query uses `credential_sets`.
+- Each identifier in `requires` identifies a credential query of the DCQL query that is not in the PaSO slot (Section 7.4.1) and that appears in options of the credential set containing the PaSO slot.
+- Every alternative of that credential set is covered. For the PaSO credential query identifier it contains, at least one PaSO-targeted entry targets that identifier and either carries no `requires` or carries a `requires` whose identifiers are all in the alternative.
+
+If a Wallet detects that a presentation request does not meet these conditions, it **SHALL** stop processing and inform the user.
+
+The `requires` of an entry is satisfied when the user's current selection includes a credential for each of its identifiers. An entry without `requires` is always satisfied. Without conditional entries, Section 7.4.2 step 2 selects the same entry as it would without this section. When the user changes the selection in any slot so that a different entry applies, the Wallet **SHALL** update the displayed transaction data (Section 7.4.2 step 6).
+
+Compatibility (Section 7.5) does not depend on the selection. Where entries compatible with the selected PaSO Credential exist but none has its `requires` satisfied under the current selection, the Wallet **SHALL NOT** allow the user to consent with that selection and **SHALL** inform the user. The other selections remain available.
+
+The `transaction_data_hash` (Section 6.1) is computed over the entry that applies under the selection the user consents to. The hash covers `requires`, so the holder binding proof binds the condition together with the transaction data.
+
+When the matched entry ([PaSO Proof Verify] Section 2.2) is conditional, the Relying Party **SHALL** accept the transaction on the terms of that entry only if the Authorization Response contains a valid presentation for each credential query identifier in `requires`. The Authorizing Party does not receive those presentations ([PaSO Proof Verify] Section 2.1) and does not check the condition.
 
 ### 7.5 Entry Compatibility
 
@@ -279,7 +300,7 @@ Other PaSO specifications define further conditions under which an entry is not 
 
 Failures during transaction data processing have one of three consequences:
 
-- **Request.** Where the presentation request itself is malformed or untrusted, whatever the credential, the Wallet rejects it: an unsigned request (Section 3), a request in a profile the Wallet does not support (Section 7.4), alternatives that are not transposable or do not form a single PaSO slot (Section 7.4.1), and duplicate member names (above).
+- **Request.** Where the presentation request itself is malformed or untrusted, whatever the credential, the Wallet rejects it: an unsigned request (Section 3), a request in a profile the Wallet does not support (Section 7.4), alternatives that are not transposable or do not form a single PaSO slot (Section 7.4.1), a malformed `requires` (Section 7.1) or one that breaks the conditions of Section 7.4.3, and duplicate member names (above).
 - **Credential.** Where the credential itself cannot be used, the Wallet excludes it from further processing: its signed credential metadata JWT is invalid ([PaSO Proof Metadata] Section 7).
 - **Entry.** Every other failure in processing a `transaction_data` entry for a credential, in this or any other PaSO specification, makes the entry not compatible with that credential. What follows is decided by Section 7.3 step 2 in the simple profile and by Section 7.4.2 steps 2 to 4 in the advanced profile.
 

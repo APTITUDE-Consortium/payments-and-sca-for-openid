@@ -596,3 +596,85 @@ Both entries target the same `credential_ids`. When the Wallet evaluates the use
 - If the credential only supports `urn:paso:sca:com.example.pay:transaction:1`, the first entry is skipped and the second entry is selected.
 
 This allows the Relying Party to roll out a new transaction data version without breaking compatibility with credentials that have not yet been updated.
+
+### A.8 Advanced Profile — Conditional Transaction Data
+
+A shop gives 15% off to holders of its loyalty card. It requests a card PaSO Credential and, optionally, the loyalty card, which is not a PaSO Credential. The discounted amount is conditional on the loyalty card being presented (Section 7.4.3).
+
+**Request Object payload** (the `transaction_data` entries are base64url-encoded in the actual request):
+
+```json
+{
+  "iss": "x509_san_dns:shop.example.com",
+  "aud": "https://self-issued.me/v2",
+  "client_id": "x509_san_dns:shop.example.com",
+  "response_type": "vp_token",
+  "response_mode": "direct_post.jwt",
+  "response_uri": "https://shop.example.com/oid4vp/response",
+  "nonce": "bUtJdjJESWdmTWNjb011YQ",
+  "state": "c3RhdGUtNDJhYmM",
+  "dcql_query": {
+    "credentials": [
+      {
+        "id": "sca_card",
+        "format": "dc+sd-jwt",
+        "meta": { "vct_values": ["https://bank.example/sca/card"] }
+      },
+      {
+        "id": "loyalty",
+        "format": "dc+sd-jwt",
+        "meta": { "vct_values": ["https://shop.example.com/loyalty"] },
+        "claims": [
+          { "path": ["member_number"] }
+        ]
+      }
+    ],
+    "credential_sets": [
+      {
+        "options": [
+          ["sca_card", "loyalty"],
+          ["sca_card"]
+        ]
+      }
+    ]
+  },
+  "transaction_data": [
+    "<base64url of entry 0>",
+    "<base64url of entry 1>"
+  ]
+}
+```
+
+Decoded `transaction_data` entries:
+
+```json
+[
+  {
+    "type": "urn:paso:sca:global:payment:1",
+    "credential_ids": ["sca_card"],
+    "requires": ["loyalty"],
+    "payload": {
+      "transaction_id": "ab9c4d5e-6f78-9012-3456-789abcdef012",
+      "amount": "42.49 EUR",
+      "payee": { "name": "Shop Inc.", "id": "DE98ZZZ09999999999" }
+    }
+  },
+  {
+    "type": "urn:paso:sca:global:payment:1",
+    "credential_ids": ["sca_card"],
+    "payload": {
+      "transaction_id": "ab9c4d5e-6f78-9012-3456-789abcdef012",
+      "amount": "49.99 EUR",
+      "payee": { "name": "Shop Inc.", "id": "DE98ZZZ09999999999" }
+    }
+  }
+]
+```
+
+The Wallet processes the request as follows:
+
+- The alternatives decompose into _S₁_ = {`sca_card`}, the PaSO slot, and _S₂_ = {`loyalty`, ∅}. Every alternative is covered: entry 0 covers the first and entry 1 the second.
+- The Wallet preselects the first alternative, so entry 0 applies and the Wallet displays 42.49 EUR. If the user deselects the loyalty card, entry 0's `requires` is no longer satisfied, entry 1 applies, and the display changes to 49.99 EUR.
+- With the loyalty card, `vp_token` contains `sca_card` and `loyalty`, and `transaction_data_hash` is computed over entry 0. Without it, `vp_token` contains only `sca_card`, and the hash is computed over entry 1.
+
+The Relying Party accepts 42.49 EUR only if the response contains a valid `loyalty` presentation (Section 7.4.3). The Authorizing Party sees `requires` in the matched entry but does not check it.

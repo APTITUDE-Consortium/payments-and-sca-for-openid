@@ -42,7 +42,8 @@ Reading of the purpose (my call, not contradicted by the user): the page positio
 2. **In brief.** One screen in plain language: what TS12 established, what PaSO adds. A small table of everyday questions (for example "Who checks the proof?", "What if there is a dispute?"). No field names.
 3. **Shared foundation.** What PaSO takes over from TS12.
 4. **Where PaSO goes further**, by theme: request integrity, metadata as evidence, display, proof contents, verification by the bank, logging, risk signals, extensibility and versioning, credential formats. Each theme: what TS12 says, what PaSO says, why it matters.
-5. **Where PaSO deliberately departs, and why.** At least: per-transaction reporting of authentication methods (`amr`), unsigned requests, type identifiers and the metadata channel, the set of built-in transaction types. States plainly that the two are not wire-compatible.
+5. **Where PaSO deliberately departs, and why.** At least: per-transaction reporting of authentication methods (`amr`), unsigned requests, type identifiers and the metadata channel, and how transaction types are defined. States plainly that the two are not wire-compatible.
+   - **How transaction types are defined** *(framing set by the user)*: TS12 builds four types into every wallet as data schemas. PaSO takes two routes instead. Ad-hoc metadata covers use cases such as login, risky actions and general mandates, and does so better, because the bank can shape the consent screen for the individual transaction, for example its security hint. Complete rulebooks cover statically defined use cases and go beyond a static data schema; Basic Payments is the example. The page does not describe PaSO's catalogue as smaller.
 6. **Questions to the authors of TS12.** Each question names the TS12 section that raises it and gives PaSO's answer with a link.
 7. **Section-by-section mapping table** for implementers: TS12 section → PaSO document and section.
 

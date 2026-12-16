@@ -82,7 +82,7 @@ The section opens by stating that the two are not wire-compatible: a wallet reco
 | Payload validation | JSON Schema (§3.2, §4.1) | Claims metadata and, where implemented, the rulebook; no JSON Schema (Core §7.5) | One description drives validation and display |
 | Transaction data hash | OpenID4VP `transaction_data_hashes` array (§3.6 example) | A single `transaction_data_hash`; the OpenID4VP parameters are not used (Core §6.1) | Exactly one entry applies to the one PaSO credential (Core §7.4.2) |
 | Prominence | Four issuer-set levels; level 4 may be hidden, level 3 may be on a later screen (§3.3.1) | A claim is either displayed, and then shown before confirmation, or internal (Metadata §3.1; View §2); prominence for payments is fixed by the rulebook (Payment rulebook §3.1) | What counts for consent does not depend on an issuer's setting |
-| Built-in types | Four types every wallet supports: payment including recurring and merchant-initiated, login and risk-based authentication, account access, e-mandate (§4.3) | Draft-3 publishes one rulebook, Basic Payments, a one-time payment (Payment rulebook); other types come from their owners' rulebooks or ad-hoc metadata (Introduction §6.2, §6.3) | Stated plainly: PaSO's catalogue is smaller today; it relies on generic rendering instead |
+| How transaction types are defined *(framing set by the user)* | Four types are built into every wallet, each defined as a data schema: payment, login and risk-based authentication, account access, e-mandate (§4.3). Labels and the security hint come from the attestation's metadata and are the same for every transaction of the type (§3.3.3). A login or risky action is one free-text `action` string (§4.3.2) | Two routes instead of a fixed catalogue. **Ad-hoc metadata** covers the bank's own interactions, such as login, risky actions and general mandates: the bank defines the fields, their formatting, the labels, the confirmation label and the security hint for the individual transaction (Metadata §5, §3.2; View §3, including `long_text` for mandate terms). **Complete rulebooks** cover statically defined use cases and go beyond a data schema: meaning of each claim, display obligations, the meaning of confirming, the exact wording per language, and the bank's checks (Core §5.3; View §5; Payment rulebook §2, §3). Basic Payments is the example published in draft-3 | Ad-hoc: the consent screen fits the action, including a security hint written for it, without a wallet update or a new attestation. Rulebook: a standardised use case is defined end to end, not only as a data format. One factual sentence: draft-3 publishes Basic Payments as the first such rulebook; further use cases follow the same route |
 | Payment data | `amount` number plus `currency`; `payee.id` "understood by the payment system" (§4.3.1) | `amount` as one string such as `49.99 EUR`; `payee.id` is a tax or registry number that the Authorizing Party verifies against the name (Payment rulebook §1, §2) | The displayed payee name is checked by the bank |
 
 Not covered by PaSO and said so in the mapping table: request encryption (TS12 §3.5), embedded disclosure policy details (TS12 §3.1; Core §4.2 leaves it to the Credential Rulebook).
@@ -112,11 +112,13 @@ Grouped under four headings. Each question: one or two sentences, the TS12 secti
 **Governance and evolution**
 15. §2.3 — Who owns a transaction type identifier, may its meaning change after publication, and how do old and new attestations transact during a change? → Core §5.2, §5.3, §7.4.2
 16. §4.3 — How does a bank use the wallet for an interaction outside the four built-in types without waiting for wallet releases? → View §2; Metadata §5; Introduction §6.3
-17. §4.3.1 — Who checks that the displayed payee name belongs to the payee identifier? → Payment rulebook §2
+17. §4.3.2, §3.3.3 — A login or risky action is one free-text string, and the security hint is fixed in the attestation's metadata. How does a bank show the details of a specific action as separate, formatted fields, with a security hint written for that action? → Metadata §5, §3.2; View §3
+18. §4.3.1 — The payment type is defined as a data schema. Where are the wording of the consent screen, the meaning of confirming, and the checks of the ASPSP defined, so that a payment looks and is verified the same everywhere? → Core §5.3; View §5; Payment rulebook §2, §3
+19. §4.3.1 — Who checks that the displayed payee name belongs to the payee identifier? → Payment rulebook §2
 
 **Scope**
-18. §3.4 — What does the wallet show and sign when the user can choose between credentials with different transaction data? → Core §7.3, §7.4
-19. §1.2 — How will mdoc attestations take part, given that a device MAC cannot be verified by a third party? → Core §6.3
+20. §3.4 — What does the wallet show and sign when the user can choose between credentials with different transaction data? → Core §7.3, §7.4
+21. §1.2 — How will mdoc attestations take part, given that a device MAC cannot be verified by a third party? → Core §6.3
 
 ### E. Mapping table (page section 6)
 
@@ -138,7 +140,7 @@ Grouped under four headings. Each question: one or two sentences, the TS12 secti
 | §3.6 Presentation response | Core §6; Risk Signals §5 |
 | §4.1.1, §4.1.2 Metadata retrieval and integrity | Metadata §2, §6–§8 |
 | §4.3.1 Payment confirmation | Payment rulebook |
-| §4.3.2–§4.3.4 Login, account access, e-mandate | No rulebook in draft-3; View §2, Metadata §5 |
+| §4.3.2–§4.3.4 Login, account access, e-mandate | Ad-hoc metadata (Metadata §5) with dynamic rendering (View §2, §3), or a rulebook of the type's owner (Core §5) |
 | §5.1 Issuance | Core §1.2, §4.2 |
 | §5.2 Revocation | Verify §3 |
 | §5.3 Transaction log | Log §2–§5 |
@@ -161,7 +163,7 @@ Grouped under four headings. Each question: one or two sentences, the TS12 secti
 | Who checks the proof? | The party that asked; the hand-over to the bank is left open | The bank checks it independently, from a defined package |
 | What reaches the bank? | Left open | The payment proof only, not other documents shown at the same time |
 | What if there is a dispute? | The wallet notes the transaction number and the payee | The wallet keeps the request, the answer and the text shown, so the transaction can be replayed |
-| How do new kinds of transactions arrive? | Four kinds are built in; others are optional for wallets | Every wallet can show any kind without an update |
+| How are kinds of transactions defined? | Four kinds are built in as fixed data formats; others are optional for wallets | A bank can describe its own transactions, such as a login or a limit change, down to the security advice shown. Standard ones, such as payments, get a complete rulebook that fixes wording and checks. No wallet update is needed for the first |
 | How does the bank judge fraud risk? | The wallet reports how the person authenticated | Defined risk signals that only the bank can read |
 
 - [ ] **Step 3: Write section 2** from inventory A: a short lead-in, then the inventory table with PaSO cells as links.
@@ -185,7 +187,7 @@ git commit -m "ts12-comparison: overview and shared foundation"
 
 - [ ] **Step 1: Write section 3** from inventory B: one H3 per theme, numbered 3.1 onward, each with three labelled lines ("TS12", "PaSO", "Why it matters") carrying the citations of the inventory row.
 
-- [ ] **Step 2: Write section 4** from inventory C: the opening statement on wire compatibility, then one H3 per point with "TS12", "PaSO", "Why". The built-in types point states that PaSO's catalogue is smaller today.
+- [ ] **Step 2: Write section 4** from inventory C: the opening statement on wire compatibility, then one H3 per point with "TS12", "PaSO", "Why". The point on how transaction types are defined follows the user's framing: ad-hoc metadata for login, risky actions and general mandates, with the per-transaction security hint as the example; complete rulebooks for statically defined use cases, with Basic Payments as the example. It does not describe PaSO's catalogue as smaller.
 
 - [ ] **Step 3: Verify**
 
@@ -204,14 +206,14 @@ git commit -m "ts12-comparison: advances and deliberate departures"
 **Files:**
 - Modify: `docs/ts12-comparison.md`
 
-- [ ] **Step 1: Write section 5** from inventory D: a lead-in saying the questions are meant as contributions to the TS12 discussion, four H3 groups, questions numbered 1–19 continuously, each followed by "PaSO's answer:" with links.
+- [ ] **Step 1: Write section 5** from inventory D: a lead-in saying the questions are meant as contributions to the TS12 discussion, four H3 groups, questions numbered 1–21 continuously, each followed by "PaSO's answer:" with links.
 
 - [ ] **Step 2: Write section 6** from inventory E, PaSO cells as links.
 
 - [ ] **Step 3: Verify**
 
 Run: `make build 2>&1 | tail -3` — Expected: no WARNING.
-Run: `grep -c "PaSO's answer" docs/ts12-comparison.md` — Expected: `19`.
+Run: `grep -c "PaSO's answer" docs/ts12-comparison.md` — Expected: `21`.
 
 - [ ] **Step 4: Commit**
 

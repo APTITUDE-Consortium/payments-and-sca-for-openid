@@ -43,7 +43,7 @@ PaSO takes its foundation from TS12. Both build on OpenID for Verifiable Present
 
 PaSO keeps TS12's names where the meaning is the same: the `payload` parameter, the `transaction_data_types` map and the four UI label identifiers are spelled identically in both.
 
-## Advancement in PaSO
+## 3 Advancement in PaSO
 
 Each of the following issues arises when TS12 is read with an implementation, a bank's daily operation or a later dispute in mind. Each is stated with the TS12 sections it concerns, followed by a question to the authors of TS12 and by the way PaSO handles it. The questions are meant as contributions to the discussion of TS12. A question does not imply that TS12 could not settle the issue as well, in the document itself or in an SCA Attestation Rulebook.
 
